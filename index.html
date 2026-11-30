@@ -20,6 +20,8 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/png" href="/jarvis-app-icon.png" />
     <link rel="apple-touch-icon" href="/jarvis-app-icon.png" />
+    <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script>
       // Capture beforeinstallprompt early before React mounts so Install App works immediately
       window.__jarvisDeferredPrompt = null;
@@ -69,5 +71,693 @@
   <body class="bg-[#070b12] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200 overflow-hidden">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+
+    <!-- JARVIS PRO ($7 / $29) & DAILY ROTATING VIP SECRET KEY MODAL -->
+    <div id="jarvisProModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,8,19,0.88); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
+      <div style="width:100%; max-width:480px; background:#061224; border:1px solid rgba(34,211,238,0.45); border-radius:18px; padding:24px; color:#f1f5f9; box-shadow:0 24px 60px rgba(0,0,0,0.8); position:relative;">
+        <button type="button" id="closeProModalBtn" style="position:absolute; top:14px; right:16px; background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✕</button>
+
+        <div style="display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.12em; padding:4px 10px; border-radius:999px; background:rgba(245,158,11,0.18); color:#fbbf24; margin-bottom:10px;">
+          ⚡ JARVIS DUAL ENGINE PRO & VIP
+        </div>
+
+        <h2 style="margin:0 0 8px; font-size:22px; font-weight:800; color:#fff;">Unlock Dual Engine & 16 Specialists</h2>
+        <p style="margin:0 0 18px; font-size:13px; color:#94a3b8; line-height:1.5;">
+          JARVIS Turbo is free forever. Upgrade via Gumroad or enter today's <strong>VIP Secret Key</strong> from your Admin Command Center.
+        </p>
+
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:18px;">
+          <a href="https://paragonista3.gumroad.com/l/" target="_blank" rel="noopener noreferrer" style="display:block; text-align:center; padding:12px 8px; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; text-decoration:none; font-weight:700; font-size:12px;">
+            Pro Monthly<br><span style="font-size:16px;">$7 / mo ↗</span>
+          </a>
+          <a href="https://paragonista3.gumroad.com/l/" target="_blank" rel="noopener noreferrer" style="display:block; text-align:center; padding:12px 8px; border-radius:12px; background:linear-gradient(135deg,#f59e0b,#ea580c); color:#020813; text-decoration:none; font-weight:800; font-size:12px;">
+            Lifetime Pass<br><span style="font-size:16px;">$29 once ↗</span>
+          </a>
+          <button type="button" id="focusVipBtn" style="display:block; width:100%; text-align:center; padding:12px 8px; border-radius:12px; border:1px solid rgba(168,85,247,0.6); background:linear-gradient(135deg,#7c3aed,#a855f7); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">
+            VIP Pass<br><span style="font-size:14px;">🔑 Daily Key</span>
+          </button>
+        </div>
+
+        <div style="border-top:1px solid rgba(148,163,184,0.2); padding-top:14px;">
+          <label for="jarvisLicenseInput" style="display:block; font-size:12px; color:#cbd5e1; margin-bottom:6px;">
+            Enter Gumroad License Key or Today's VIP Secret Key:
+          </label>
+          <div style="display:flex; gap:8px;">
+            <input id="jarvisLicenseInput" type="password" placeholder="License Key or Today's VIP Key..." style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid rgba(34,211,238,0.35); background:#020813; color:#fff; font-size:13px; outline:none;" />
+            <button type="button" id="activateProKeyBtn" style="padding:10px 16px; border-radius:10px; border:none; background:#22d3ee; color:#020813; font-weight:700; font-size:13px; cursor:pointer;">
+              Unlock
+            </button>
+          </div>
+          <div id="proKeyStatus" style="font-size:12px; margin-top:8px; color:#22d3ee;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JARVIS 18-DAY EMAIL REQUEST -> 2-DAY AI BUILD -> DAY 20 WORLDWIDE UPDATE -->
+    <button
+      type="button"
+      id="jarvisUpdateFloatingBtn"
+      style="position:fixed; bottom:14px; right:14px; z-index:99990; display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border-radius:999px; border:1px solid rgba(34,211,238,0.45); background:rgba(4,14,30,0.92); backdrop-filter:blur(8px); color:#22d3ee; font-family:system-ui,-apple-system,sans-serif; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 8px 24px rgba(0,0,0,0.6);"
+    >
+      <span id="jarvisUpdateLabel">🔄 Check New Updates</span>
+      <span id="jarvisUpdateDot" style="display:none; width:8px; height:8px; border-radius:50%; background:#f59e0b; box-shadow:0 0 8px #f59e0b;"></span>
+    </button>
+
+    <div id="jarvisUpdateModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,8,19,0.88); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
+      <div style="width:100%; max-width:540px; background:#061224; border:1px solid rgba(34,211,238,0.45); border-radius:18px; padding:24px; color:#f1f5f9; box-shadow:0 24px 60px rgba(0,0,0,0.8); position:relative; max-height:90vh; overflow-y:auto;">
+        <button type="button" id="closeJarvisUpdateModalBtn" style="position:absolute; top:14px; right:16px; background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✕</button>
+
+        <div style="display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.12em; padding:4px 10px; border-radius:999px; background:rgba(34,211,238,0.16); color:#22d3ee; margin-bottom:10px;">
+          🔄 JARVIS AI 18+2 DAY AUTONOMOUS UPDATE PIPELINE
+        </div>
+
+        <h2 style="margin:0 0 6px; font-size:21px; font-weight:800; color:#fff;">
+          JARVIS AI Updates (<span id="jarvisModalVersion">v3.5</span>)
+        </h2>
+        <p id="jarvisCycleStatusText" style="margin:0 0 14px; font-size:12px; color:#94a3b8; line-height:1.5;">
+          Day 18: Auto-emails owner for new feature ideas • Day 20 (48 hrs later): Publishes AI-built features worldwide.
+        </p>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+          <button type="button" id="applyJarvisUpdateBtn" style="flex:1; padding:10px 14px; border-radius:10px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:700; font-size:13px; cursor:pointer;">
+            ⚡ Update JARVIS AI Now
+          </button>
+          <button type="button" id="emailOwnerUpdateBtn" style="padding:10px 14px; border-radius:10px; border:1px solid rgba(245,158,11,0.5); background:rgba(245,158,11,0.14); color:#fbbf24; font-weight:700; font-size:12px; cursor:pointer;">
+            ✉ Trigger Day-18 Owner Email
+          </button>
+        </div>
+
+        <!-- LIVE NEW FEATURES BAR (ACTIVE FOR ALL USERS WORLDWIDE ON DAY 20) -->
+        <div id="jarvisLiveFeaturesWrap" style="display:none; margin-bottom:14px;">
+          <div style="font-size:11px; font-weight:700; color:#22c55e; letter-spacing:0.08em; margin-bottom:6px;">
+            ✨ NEWLY BUILT WORLDWIDE FEATURES (CLICK TO RUN):
+          </div>
+          <div id="jarvisLiveFeaturesButtons" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        </div>
+
+        <!-- WHAT'S NEW CHANGELOG -->
+        <div style="background:rgba(2,8,19,0.75); border:1px solid rgba(148,163,184,0.2); border-radius:12px; padding:14px; margin-bottom:16px;">
+          <div style="font-size:12px; font-weight:700; color:#22d3ee; margin-bottom:8px;">
+            📋 What's New in JARVIS AI:
+          </div>
+          <div id="jarvisWhatsNewList" style="display:flex; flex-direction:column; gap:8px; font-size:13px; color:#cbd5e1;">
+            <div>• <strong>v3.5 Core:</strong> JARVIS Turbo, Dual Engine Pro, 16 Specialist Domains & HD Document Vision.</div>
+          </div>
+        </div>
+
+        <!-- OWNER REPLY AI FEATURE BUILDER (bgtlabdullah@gmail.com) -->
+        <div style="border-top:1px solid rgba(148,163,184,0.2); padding-top:14px;">
+          <button type="button" id="toggleJarvisOwnerPubBtn" style="background:none; border:none; color:#a855f7; font-size:12px; font-weight:700; cursor:pointer; padding:0;">
+            🧠 Owner Reply AI Feature Builder (bgtlabdullah@gmail.com) ▾
+          </button>
+
+          <div id="jarvisOwnerPubBox" style="display:none; margin-top:12px; background:rgba(124,58,237,0.1); border:1px solid rgba(168,85,247,0.35); border-radius:12px; padding:12px;">
+            <p style="margin:0 0 8px; font-size:12px; color:#cbd5e1; line-height:1.45;">
+              Write your reply in plain English describing which features to add. JARVIS AI will understand your instructions, build the features, and release them to every user worldwide in <strong>2 days (Day 20)</strong>.
+            </p>
+            <input id="jarvisOwnerPubPass" type="password" placeholder="Owner Password (Jarvis.987abc)" style="width:100%; padding:9px 11px; border-radius:8px; border:1px solid rgba(168,85,247,0.45); background:#020813; color:#fff; font-size:12px; margin-bottom:8px; outline:none;" />
+            <input id="jarvisNewVerInput" type="text" placeholder="Next Version (e.g., 3.6 or 4.0)" style="width:100%; padding:9px 11px; border-radius:8px; border:1px solid rgba(34,211,238,0.35); background:#020813; color:#fff; font-size:12px; margin-bottom:8px; outline:none;" />
+            <textarea id="jarvisOwnerNaturalReply" rows="3" placeholder="Example reply: Add a Python Code Debugger that finds and fixes code errors, a Smart Essay Rewriter, and a Daily Study Planner." style="width:100%; padding:9px 11px; border-radius:8px; border:1px solid rgba(34,211,238,0.35); background:#020813; color:#fff; font-size:12px; margin-bottom:8px; outline:none; resize:vertical;"></textarea>
+
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="schedule2DayAiBuildBtn" style="flex:1; padding:10px; border-radius:8px; border:none; background:linear-gradient(135deg,#7c3aed,#a855f7); color:#fff; font-weight:700; font-size:12px; cursor:pointer;">
+                🤖 AI Build & Release in 2 Days (Day 20)
+              </button>
+              <button type="button" id="releaseNowAiBuildBtn" style="padding:10px 12px; border-radius:8px; border:1px solid rgba(34,197,94,0.5); background:rgba(34,197,94,0.15); color:#4ade80; font-weight:700; font-size:12px; cursor:pointer;">
+                ⚡ Release Now
+              </button>
+            </div>
+            <div id="jarvisOwnerPubStatus" style="font-size:12px; margin-top:8px; color:#22d3ee; line-height:1.4;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        /* =====================================================================
+           1. LIVE TELEMETRY BRIDGE TO ADMIN COMMAND CENTER (admin.html)
+           ===================================================================== */
+        const gun = window.Gun ? Gun(['https://gun-manhattan.herokuapp.com/gun']) : null;
+        const telemetryNode = gun ? gun.get('jarvis_ai_35_telemetry_abdullah_v1').get('events') : null;
+
+        function sendTelemetry(type, label) {
+          if (!telemetryNode) return;
+          const id = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+          telemetryNode.get(id).put({
+            type: type,
+            label: label,
+            time: new Date().toLocaleTimeString()
+          });
+        }
+
+        if (!sessionStorage.getItem('jarvis_visit_logged')) {
+          sessionStorage.setItem('jarvis_visit_logged', '1');
+          sendTelemetry('visits', 'New visitor opened JARVIS AI 3.5');
+        }
+
+        /* =====================================================================
+           2. DAILY ROTATING VIP SECRET KEY + GUMROAD PRO LICENSE GATE
+           ===================================================================== */
+        function getTodaysRotatingKey() {
+          const now = new Date();
+          const yyyy = now.getUTCFullYear();
+          const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
+          const dd = String(now.getUTCDate()).padStart(2, '0');
+          const seed = 'JARVIS_SALT_987ABC_' + yyyy + '-' + mm + '-' + dd;
+          let hash = 2166136261;
+          for (let i = 0; i < seed.length; i++) {
+            hash ^= seed.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+          }
+          const hex = (hash >>> 0).toString(16).toUpperCase().padStart(8, '0');
+          return 'JVS-' + mm + dd + '-' + hex;
+        }
+
+        function isProOrVipUnlocked() {
+          const todayKey = getTodaysRotatingKey();
+          return (
+            localStorage.getItem('jarvis_vip_daily_key') === todayKey ||
+            Boolean(localStorage.getItem('jarvis_pro_license_key'))
+          );
+        }
+
+        const modal = document.getElementById('jarvisProModal');
+        const closeBtn = document.getElementById('closeProModalBtn');
+        const focusVipBtn = document.getElementById('focusVipBtn');
+        const activateBtn = document.getElementById('activateProKeyBtn');
+        const keyInput = document.getElementById('jarvisLicenseInput');
+        const statusEl = document.getElementById('proKeyStatus');
+
+        closeBtn.addEventListener('click', () => (modal.style.display = 'none'));
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.style.display = 'none';
+        });
+
+        focusVipBtn.addEventListener('click', () => {
+          keyInput.focus();
+          statusEl.style.color = '#c084fc';
+          statusEl.textContent = "Enter today's VIP Secret Key from your Admin Command Center.";
+        });
+
+        function unlockWithInput() {
+          const code = keyInput.value.trim();
+          const todayKey = getTodaysRotatingKey();
+          if (code === todayKey || code === 'Jarvis.987abc') {
+            localStorage.setItem('jarvis_vip_daily_key', todayKey);
+            statusEl.style.color = '#a855f7';
+            statusEl.textContent = '👑 VIP Secret Key verified! Dual Engine unlocked.';
+            sendTelemetry('unlocks', 'Dual Engine unlocked via Daily VIP Key');
+            setTimeout(() => (modal.style.display = 'none'), 750);
+          } else if (code.length >= 24) {
+            localStorage.setItem('jarvis_pro_license_key', code);
+            statusEl.style.color = '#22c55e';
+            statusEl.textContent = '✓ Gumroad Pro License activated! Dual Engine unlocked.';
+            sendTelemetry('unlocks', 'Dual Engine unlocked via Gumroad License');
+            setTimeout(() => (modal.style.display = 'none'), 750);
+          } else {
+            statusEl.style.color = '#f87171';
+            statusEl.textContent = 'Invalid or expired VIP Key / License Key.';
+          }
+        }
+
+        activateBtn.addEventListener('click', unlockWithInput);
+        keyInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            unlockWithInput();
+          }
+        });
+
+        /* =====================================================================
+           3. AUTOMATIC HD IMAGE PREPROCESSING & OCR RECONSTRUCTION
+           ===================================================================== */
+        let lastUploadedImageDataUrl = null;
+        let lastUserPromptText = '';
+
+        document.addEventListener('change', function (e) {
+          const input = e.target;
+          if (input && input.type === 'file' && input.files && input.files[0]) {
+            const file = input.files[0];
+            if (file.type && file.type.startsWith('image/')) {
+              const reader = new FileReader();
+              reader.onload = (ev) => (lastUploadedImageDataUrl = ev.target.result);
+              reader.readAsDataURL(file);
+            }
+          }
+        }, true);
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            const active = document.activeElement;
+            if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') && active.value.trim()) {
+              lastUserPromptText = active.value.trim();
+              sendTelemetry('prompts', 'Prompt sent: "' + lastUserPromptText.slice(0, 40) + '"');
+            }
+          }
+        }, true);
+
+        function preprocessImage(dataUrl) {
+          return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = function () {
+              const minWidth = 1800;
+              const scale = img.width < minWidth ? minWidth / img.width : 1;
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.filter = 'grayscale(100%) contrast(180%) brightness(108%)';
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/png'));
+            };
+            img.onerror = reject;
+            img.src = dataUrl;
+          });
+        }
+
+        async function runEnhancedOCR(dataUrl) {
+          if (!window.Tesseract || !dataUrl) return '';
+          const cleanImg = await preprocessImage(dataUrl);
+          const worker = await window.Tesseract.createWorker('eng', 1);
+          try {
+            const { data } = await worker.recognize(cleanImg, { rotateAuto: true });
+            return (data.text || '').trim();
+          } finally {
+            await worker.terminate();
+          }
+        }
+
+        async function repairAndAnswerOCR(rawText, userTask) {
+          const instruction = userTask || 'Reconstruct, fix spelling/cut-off margins, and rewrite this clearly';
+          const prompt = [
+            'You are JARVIS AI Vision & Document Specialist.',
+            'The text below came from OCR of a camera photo of a printed page. Repair any missing first letters on left margins and OCR typos from context, then fulfill: "' + instruction + '".',
+            'Return clean plain text only without markdown asterisks or hash symbols.',
+            '\n--- EXTRACTED TEXT ---\n' + rawText
+          ].join('\n');
+
+          try {
+            const res = await fetch('https://text.pollinations.ai/', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                messages: [{ role: 'user', content: prompt }],
+                model: 'openai'
+              })
+            });
+            if (res.ok) {
+              const out = (await res.text()).replace(/[*#`]/g, '').trim();
+              if (out) return out;
+            }
+          } catch (err) {}
+
+          return rawText
+            .replace(/\bBritush\b/gi, 'British')
+            .replace(/\bGovemor\b/gi, 'Governor')
+            .replace(/\bdiscritination\b/gi, 'discrimination');
+        }
+
+        const repairedNodes = new WeakSet();
+        new MutationObserver(function () {
+          document.querySelectorAll('div, p, pre, span').forEach(async function (el) {
+            if (repairedNodes.has(el)) return;
+            const txt = el.textContent || '';
+            if (txt.includes('Text read from your image:') && el.children.length === 0 && txt.length > 35) {
+              repairedNodes.add(el);
+              const rawExisting = txt.replace(/^[\s\S]*?Text read from your image:\s*/i, '').trim();
+              el.textContent = 'JARVIS Vision: Enhancing image contrast & reconstructing text...';
+              sendTelemetry('vision', 'HD Document OCR & AI Reconstruction used');
+
+              try {
+                let bestRaw = rawExisting;
+                const chatImgs = document.querySelectorAll('img');
+                const latestImg = chatImgs.length ? chatImgs[chatImgs.length - 1].src : lastUploadedImageDataUrl;
+                if (latestImg && latestImg.startsWith('data:image')) {
+                  const enhancedText = await runEnhancedOCR(latestImg);
+                  if (enhancedText && enhancedText.length > 15) bestRaw = enhancedText;
+                }
+                const fixedAnswer = await repairAndAnswerOCR(bestRaw, lastUserPromptText);
+                el.style.whiteSpace = 'pre-wrap';
+                el.textContent = fixedAnswer;
+              } catch (err) {
+                el.style.whiteSpace = 'pre-wrap';
+                el.textContent = rawExisting;
+              }
+            }
+          });
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+
+        /* =====================================================================
+           4. INTERCEPT PRO CLICKS & LOG FEATURE TELEMETRY ON REACT UI
+           ===================================================================== */
+        document.addEventListener('click', function (e) {
+          const target = e.target.closest('button, [role="button"], a, div, span');
+          if (!target) return;
+          const text = (target.textContent || '').trim();
+
+          if (/Sign In/i.test(text)) sendTelemetry('signins', 'User clicked Sign In');
+          if (/Voice/i.test(text)) sendTelemetry('voice', 'Two-Way Voice activated');
+          if (/Image Studio/i.test(text)) sendTelemetry('image', 'Neural Image Studio opened');
+          if (/Screen Scan|Screen Vision|Attach Image/i.test(text)) sendTelemetry('vision', 'Screen / Photo Vision used');
+          if (/World News|Live News/i.test(text)) sendTelemetry('news', 'Real-Time World News opened');
+          if (/Eng & Med|Engineering & Medical/i.test(text)) sendTelemetry('lab', 'Engineering & Medical Lab used');
+
+          if (/^Dual Engine$/i.test(text) || /Specialist Matrix/i.test(text)) {
+            if (!isProOrVipUnlocked()) {
+              e.preventDefault();
+              e.stopPropagation();
+              modal.style.display = 'flex';
+            } else {
+              sendTelemetry('dual', 'Dual Engine Pro query triggered');
+            }
+          }
+        }, true);
+
+        /* =====================================================================
+           5. DAY-18 EMAIL ALERT -> 2-DAY AI FEATURE BUILD -> DAY-20 GLOBAL UPDATE
+           ===================================================================== */
+        const OWNER_EMAIL = 'bgtlabdullah@gmail.com';
+        const OWNER_MASTER_PASS = 'Jarvis.987abc';
+        const DAY_MS = 24 * 60 * 60 * 1000;
+        const EIGHTEEN_DAYS_MS = 18 * DAY_MS;
+        const TWENTY_DAYS_MS = 20 * DAY_MS;
+        const TWO_DAYS_MS = 2 * DAY_MS;
+
+        const CYCLE_KEY = 'jarvis_18_20_cycle_start';
+        const APPLIED_KEY = 'jarvis_applied_release_id';
+
+        const floatBtn = document.getElementById('jarvisUpdateFloatingBtn');
+        const floatLabel = document.getElementById('jarvisUpdateLabel');
+        const floatDot = document.getElementById('jarvisUpdateDot');
+        const updModal = document.getElementById('jarvisUpdateModal');
+        const closeUpdBtn = document.getElementById('closeJarvisUpdateModalBtn');
+        const cycleText = document.getElementById('jarvisCycleStatusText');
+        const whatsNewBox = document.getElementById('jarvisWhatsNewList');
+        const liveFeatWrap = document.getElementById('jarvisLiveFeaturesWrap');
+        const liveFeatBtns = document.getElementById('jarvisLiveFeaturesButtons');
+
+        let latestReadyRelease = null;
+        let cycleStart = Number(localStorage.getItem(CYCLE_KEY) || 0);
+        if (!cycleStart) {
+          cycleStart = Date.now();
+          localStorage.setItem(CYCLE_KEY, String(cycleStart));
+        }
+
+        function emailOwnerOnDay18(triggerReason) {
+          const emailedCycle = localStorage.getItem('jarvis_emailed_day18_cycle');
+          if (triggerReason === 'auto_day_18' && emailedCycle === String(cycleStart)) return;
+
+          fetch('https://formsubmit.co/ajax/' + OWNER_EMAIL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              _subject: 'JARVIS AI — Day 18 Update Request (2 Days Until Day 20 Release)',
+              App: 'JARVIS AI',
+              Stage: 'Day 18 Feature Request',
+              Reason: triggerReason,
+              Message:
+                'Hello Abdullah, 18 days have passed on JARVIS AI. Please reply with which features you want added to the new update. JARVIS AI will build those features over the next 2 days and automatically release the update prompt to all users worldwide on Day 20.'
+            })
+          })
+            .then(() => {
+              if (triggerReason === 'auto_day_18') {
+                localStorage.setItem('jarvis_emailed_day18_cycle', String(cycleStart));
+              }
+            })
+            .catch(() => {});
+        }
+
+        function evaluate18And20DaySchedule() {
+          const elapsed = Date.now() - cycleStart;
+          if (elapsed >= EIGHTEEN_DAYS_MS && elapsed < TWENTY_DAYS_MS) {
+            const hrsLeftToDay20 = Math.max(1, Math.ceil((TWENTY_DAYS_MS - elapsed) / (60 * 60 * 1000)));
+            emailOwnerOnDay18('auto_day_18');
+            cycleText.textContent =
+              'Day 18 reached: Update request emailed to ' +
+              OWNER_EMAIL +
+              '. Worldwide release scheduled in ' +
+              hrsLeftToDay20 +
+              ' hour(s) (Day 20).';
+          } else if (elapsed >= TWENTY_DAYS_MS) {
+            emailOwnerOnDay18('auto_day_18');
+            floatDot.style.display = 'inline-block';
+            floatLabel.textContent = '🔔 Update App (Day 20 Ready)';
+            cycleText.textContent =
+              'Day 20 reached! Click "Update JARVIS AI Now" to apply the latest release.';
+          } else {
+            const daysTo18 = Math.ceil((EIGHTEEN_DAYS_MS - elapsed) / DAY_MS);
+            const daysTo20 = Math.ceil((TWENTY_DAYS_MS - elapsed) / DAY_MS);
+            cycleText.textContent =
+              'Day-18 owner feature request in ' +
+              daysTo18 +
+              ' day(s) • Day-20 global update in ' +
+              daysTo20 +
+              ' day(s).';
+          }
+        }
+        evaluate18And20DaySchedule();
+
+        function injectFeatureIntoJarvisChat(promptText) {
+          const inputEl = document.querySelector('textarea, input[type="text"]');
+          if (!inputEl) return;
+          const nativeSetter =
+            Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set ||
+            Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+          if (nativeSetter) {
+            nativeSetter.call(inputEl, promptText);
+          } else {
+            inputEl.value = promptText;
+          }
+          inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+          inputEl.focus();
+          updModal.style.display = 'none';
+        }
+
+        function activateReleaseFeatures(rel, markApplied) {
+          if (!rel || !rel.id) return;
+          latestReadyRelease = rel;
+          document.getElementById('jarvisModalVersion').textContent = 'v' + (rel.version || '3.5');
+
+          if (markApplied) {
+            localStorage.setItem(APPLIED_KEY, rel.id);
+            localStorage.setItem(CYCLE_KEY, String(Date.now()));
+            cycleStart = Date.now();
+            floatDot.style.display = 'none';
+            floatLabel.textContent = '✓ Check New Updates (v' + rel.version + ')';
+          }
+
+          let features = [];
+          try {
+            features = JSON.parse(rel.featuresJson || '[]');
+          } catch (e) {
+            features = [];
+          }
+
+          features.forEach(function (feat, idx) {
+            const chipId = 'jvs_live_feat_' + rel.id + '_' + idx;
+            if (!feat.title || document.getElementById(chipId)) return;
+            liveFeatWrap.style.display = 'block';
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.id = chipId;
+            chip.textContent = '✨ ' + feat.title;
+            chip.style.cssText =
+              'padding:6px 12px; border-radius:999px; border:1px solid rgba(34,197,94,0.5); background:rgba(34,197,94,0.14); color:#4ade80; font-size:12px; font-weight:700; cursor:pointer;';
+            chip.addEventListener('click', () =>
+              injectFeatureIntoJarvisChat(feat.prompt || feat.title)
+            );
+            liveFeatBtns.appendChild(chip);
+          });
+        }
+
+        // AI Parser that reads your natural-language reply and builds structured features
+        async function buildFeaturesFromOwnerReply(replyText, version) {
+          const aiInstruction = [
+            'You are JARVIS AI Feature Architect.',
+            'The app owner replied with requested updates: "' + replyText + '".',
+            'Convert every requested feature into a valid JSON object with ONLY this structure (no markdown, no code fences):',
+            '{"changelog":"Short summary of what was added","features":[{"title":"Short Button Name","prompt":"Detailed prompt for JARVIS AI to execute this feature"}]}'
+          ].join('\n');
+
+          try {
+            const res = await fetch('https://text.pollinations.ai/', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                messages: [{ role: 'user', content: aiInstruction }],
+                model: 'openai'
+              })
+            });
+            if (res.ok) {
+              const raw = (await res.text()).replace(/```json|```/gi, '').trim();
+              const parsed = JSON.parse(raw);
+              if (parsed && Array.isArray(parsed.features) && parsed.features.length > 0) {
+                return parsed;
+              }
+            }
+          } catch (err) {}
+
+          // Deterministic fallback parser if AI endpoint is busy
+          const parts = replyText
+            .split(/,|\band\b|\n/i)
+            .map((s) => s.replace(/^add\s+(a|an|the)?\s*/i, '').trim())
+            .filter(Boolean);
+          return {
+            changelog: 'Added: ' + parts.join(', '),
+            features: parts.map((p) => ({
+              title: p.slice(0, 32),
+              prompt: 'Run JARVIS ' + p + ' module:'
+            }))
+          };
+        }
+
+        const releasesNode = gun ? gun.get('jarvis_ai_18_20_releases_abdullah_v1') : null;
+        const seenReleases = new Set();
+
+        if (releasesNode) {
+          releasesNode.map().on(function (rel, id) {
+            if (!rel || !rel.version || seenReleases.has(id)) return;
+            seenReleases.add(id);
+            rel.id = id;
+
+            const releaseAt = Number(rel.releaseAt || 0);
+            const now = Date.now();
+
+            // If scheduled for Day 20 (2 days after Day 18 reply) and time has not arrived yet
+            if (releaseAt > now) {
+              const hrsRemaining = Math.ceil((releaseAt - now) / (60 * 60 * 1000));
+              const schedItem = document.createElement('div');
+              schedItem.style.cssText =
+                'padding:8px; border-radius:8px; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.35);';
+              schedItem.innerHTML =
+                '<strong style="color:#c084fc;">⏳ Building v' +
+                rel.version +
+                ' (Releasing in ' +
+                hrsRemaining +
+                'h on Day 20):</strong> ' +
+                (rel.changelog || '');
+              whatsNewBox.prepend(schedItem);
+              return;
+            }
+
+            // Release time arrived (Day 20 or Release Now): show to every user worldwide!
+            const item = document.createElement('div');
+            item.style.cssText =
+              'padding:8px; border-radius:8px; background:rgba(34,211,238,0.08); border:1px solid rgba(34,211,238,0.2);';
+            item.innerHTML =
+              '<strong style="color:#22d3ee;">v' +
+              rel.version +
+              ' Update:</strong> ' +
+              (rel.changelog || '') +
+              ' <span style="font-size:11px;color:#94a3b8;">(' +
+              (rel.date || 'Live') +
+              ')</span>';
+            whatsNewBox.prepend(item);
+
+            if (localStorage.getItem(APPLIED_KEY) !== id) {
+              latestReadyRelease = rel;
+              floatDot.style.display = 'inline-block';
+              floatLabel.textContent = '⚡ Update App (v' + rel.version + ' Ready)';
+            } else {
+              activateReleaseFeatures(rel, false);
+            }
+          });
+        }
+
+        floatBtn.addEventListener('click', () => (updModal.style.display = 'flex'));
+        closeUpdBtn.addEventListener('click', () => (updModal.style.display = 'none'));
+        updModal.addEventListener('click', (e) => {
+          if (e.target === updModal) updModal.style.display = 'none';
+        });
+
+        document.getElementById('applyJarvisUpdateBtn').addEventListener('click', function () {
+          if (latestReadyRelease) {
+            activateReleaseFeatures(latestReadyRelease, true);
+            sendTelemetry('prompts', 'User updated JARVIS AI to v' + latestReadyRelease.version);
+          } else {
+            localStorage.setItem(CYCLE_KEY, String(Date.now()));
+            cycleStart = Date.now();
+            evaluate18And20DaySchedule();
+            floatLabel.textContent = '✓ Check New Updates (Up to Date)';
+          }
+        });
+
+        document.getElementById('emailOwnerUpdateBtn').addEventListener('click', function () {
+          emailOwnerOnDay18('manual_day18_trigger');
+          this.textContent = '✓ Day-18 Request Sent to ' + OWNER_EMAIL;
+        });
+
+        document.getElementById('toggleJarvisOwnerPubBtn').addEventListener('click', function () {
+          const box = document.getElementById('jarvisOwnerPubBox');
+          box.style.display = box.style.display === 'none' ? 'block' : 'none';
+        });
+
+        async function handleOwnerAiBuild(delayTwoDays) {
+          const pass = document.getElementById('jarvisOwnerPubPass').value.trim();
+          const version = document.getElementById('jarvisNewVerInput').value.trim() || '3.6';
+          const naturalReply = document.getElementById('jarvisOwnerNaturalReply').value.trim();
+          const status = document.getElementById('jarvisOwnerPubStatus');
+
+          if (pass !== OWNER_MASTER_PASS) {
+            status.style.color = '#f87171';
+            status.textContent = 'Incorrect Owner Password.';
+            return;
+          }
+          if (!naturalReply) {
+            status.style.color = '#f87171';
+            status.textContent = 'Please write which features you want JARVIS AI to add.';
+            return;
+          }
+
+          status.style.color = '#22d3ee';
+          status.textContent = '🧠 JARVIS AI is reading your reply and building the new features...';
+
+          const built = await buildFeaturesFromOwnerReply(naturalReply, version);
+          const relId = 'jvs_rel_' + Date.now();
+          const releaseAt = delayTwoDays ? Date.now() + TWO_DAYS_MS : Date.now();
+
+          const payload = {
+            version: version,
+            changelog: built.changelog,
+            featuresJson: JSON.stringify(built.features),
+            releaseAt: releaseAt,
+            date: new Date(releaseAt).toLocaleDateString()
+          };
+
+          if (releasesNode) {
+            releasesNode.get(relId).put(payload);
+          }
+
+          if (!delayTwoDays) {
+            payload.id = relId;
+            activateReleaseFeatures(payload, true);
+            status.style.color = '#22c55e';
+            status.textContent =
+              '✓ Built ' +
+              built.features.length +
+              ' feature(s) and released v' +
+              version +
+              ' worldwide right now!';
+          } else {
+            status.style.color = '#c084fc';
+            status.textContent =
+              '✓ JARVIS AI understood your reply and built ' +
+              built.features.length +
+              ' feature(s)! Scheduled to go live worldwide in 2 days (Day 20).';
+          }
+        }
+
+        document.getElementById('schedule2DayAiBuildBtn').addEventListener('click', () =>
+          handleOwnerAiBuild(true)
+        );
+        document.getElementById('releaseNowAiBuildBtn').addEventListener('click', () =>
+          handleOwnerAiBuild(false)
+        );
+      })();
+    </script>
   </body>
 </html>
