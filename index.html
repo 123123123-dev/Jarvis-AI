@@ -15,8 +15,6 @@
     <link rel="manifest" href="/manifest.json" />
     <link id="dynamicAppFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><circle cx='256' cy='256' r='256' fill='%23020813'/><circle cx='256' cy='256' r='176' fill='none' stroke='%2322d3ee' stroke-width='34'/><circle cx='256' cy='256' r='74' fill='%2322d3ee'/></svg>" />
     <link id="dynamicAppleIcon" rel="apple-touch-icon" href="/jarvis-app-icon.png" />
-    <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script>
       window.__jarvisDeferredPrompt = null;
       window.addEventListener('beforeinstallprompt', function (e) {
@@ -29,8 +27,8 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
 
-    <!-- USER UPDATE NOTIFICATION BANNER (ONLY APPEARS WHEN ADMIN RELEASES AN UPDATE) -->
-    <div id="userUpdateBanner" style="display:none; position:fixed; bottom:16px; right:16px; z-index:99995; background:#061224; border:1px solid #22d3ee; border-radius:14px; padding:12px 16px; color:#f1f5f9; box-shadow:0 16px 40px rgba(0,0,0,0.8); font-family:system-ui,-apple-system,sans-serif; max-width:340px;">
+    <!-- USER UPDATE NOTIFICATION BANNER (BOTTOM-RIGHT, ONLY WHEN ADMIN RELEASES AN UPDATE) -->
+    <div id="userUpdateBanner" style="display:none; position:fixed; bottom:16px; right:16px; z-index:99995; background:#061224; border:1px solid #22d3ee; border-radius:14px; padding:12px 16px; color:#f1f5f9; box-shadow:0 16px 40px rgba(0,0,0,0.85); font-family:system-ui,-apple-system,sans-serif; max-width:340px;">
       <div style="font-size:12px; font-weight:800; color:#22d3ee; margin-bottom:4px;">
         ⚡ Update Your App (<span id="bannerNewVersion">v3.6</span>)
       </div>
@@ -47,171 +45,242 @@
       </div>
     </div>
 
-    <!-- ACTIVE NEW FEATURES DOCK (POPULATED AFTER USER CLICKS UPDATE APP) -->
-    <div id="activeUpdatedFeaturesBar" style="display:none; position:fixed; top:12px; right:16px; z-index:99990; gap:6px; flex-wrap:wrap; max-width:60vw; font-family:system-ui,-apple-system,sans-serif;"></div>
-
-    <!-- HIDDEN VIDEO IDENTIFICATION INPUT (ACTIVATED WHEN VIDEO IDENTIFICATION FEATURE IS ADDED) -->
+    <!-- HIDDEN VIDEO / FILE IDENTIFICATION INPUT -->
     <input id="jarvisVideoIdInput" type="file" accept="video/*,image/*" style="display:none;" />
 
+    <!-- LOAD GUNDB SAFELY AFTER REACT -->
+    <script src="https://cdn.jsdelivr.net/npm/gun/gun.js" defer></script>
     <script>
-      (function () {
-        const gun = window.Gun ? Gun(['https://gun-manhattan.herokuapp.com/gun']) : null;
-        if (!gun) return;
-
-        const DB_ROOT = gun.get('jarvis_ai_admin_bridge_abdullah_v2');
-        const releasesNode = DB_ROOT.get('releases');
-        const usersNode = DB_ROOT.get('signed_in_users');
-        const chatsNode = DB_ROOT.get('live_chats');
-        const iconNode = DB_ROOT.get('app_icon');
-
-        /* =========================================================
-           1. SYNC MAIN APP & SHELF ICON FROM ADMIN ICON FOLDER
-           ========================================================= */
-        iconNode.on((iconData) => {
-          if (!iconData || !iconData.dataUrl) return;
-          const fav = document.getElementById('dynamicAppFavicon');
-          const apple = document.getElementById('dynamicAppleIcon');
-          if (fav) fav.href = iconData.dataUrl;
-          if (apple) apple.href = iconData.dataUrl;
-        });
-
-        /* =========================================================
-           2. REPORT SIGNED-IN USERS & CONVERSATIONS TO ADMIN APP
-           ========================================================= */
-        function checkAndReportSignedInUser() {
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            const v = localStorage.getItem(k) || '';
-            const emailMatch = v.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-            if (emailMatch && !sessionStorage.getItem('reported_user_' + emailMatch[0])) {
-              sessionStorage.setItem('reported_user_' + emailMatch[0], '1');
-              const uid = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-              usersNode.get(uid).put({
-                email: emailMatch[0],
-                name: emailMatch[0].split('@')[0],
-                time: new Date().toLocaleString()
-              });
-            }
-          }
-        }
-        setInterval(checkAndReportSignedInUser, 4000);
-
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
-            const el = document.activeElement;
-            if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.value.trim()) {
-              const msg = el.value.trim();
-              const cid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-              chatsNode.get(cid).put({
-                user: 'JARVIS User',
-                message: msg,
-                time: new Date().toLocaleTimeString()
-              });
-            }
-          }
-        }, true);
-
-        /* =========================================================
-           3. RECEIVE ADMIN UPDATES & APPLY NEW FEATURES WHEN USER CLICKS UPDATE
-           ========================================================= */
-        const APPLIED_RELEASE_KEY = 'jarvis_user_applied_release_id';
-        const banner = document.getElementById('userUpdateBanner');
-        const featuresBar = document.getElementById('activeUpdatedFeaturesBar');
-        const videoInput = document.getElementById('jarvisVideoIdInput');
-        let pendingRelease = null;
-
-        function sendPromptToJarvis(text) {
-          const inputEl = document.querySelector('textarea, input[type="text"]');
-          if (!inputEl) return;
-          const setter =
-            Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set ||
-            Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
-          if (setter) setter.call(inputEl, text);
-          else inputEl.value = text;
-          inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-          inputEl.focus();
-        }
-
-        // Video Identification Handler (extracts key frame from uploaded video & sends to JARVIS)
-        videoInput.addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          if (file.type.startsWith('video/')) {
-            const url = URL.createObjectURL(file);
-            const vid = document.createElement('video');
-            vid.src = url;
-            vid.muted = true;
-            vid.currentTime = 1;
-            vid.onloadeddata = () => {
-              const canvas = document.createElement('canvas');
-              canvas.width = vid.videoWidth || 640;
-              canvas.height = vid.videoHeight || 360;
-              canvas.getContext('2d').drawImage(vid, 0, 0, canvas.width, canvas.height);
-              sendPromptToJarvis(
-                'Video Identification Analysis for "' + file.name + '": Identify all objects, scene, text, and activity in this video.'
-              );
-              URL.revokeObjectURL(url);
-            };
-          } else {
-            sendPromptToJarvis('Identify everything in "' + file.name + '" in detail.');
-          }
-        });
-
-        function applyReleaseFeatures(rel) {
-          if (!rel || !rel.id) return;
-          localStorage.setItem(APPLIED_RELEASE_KEY, rel.id);
-          banner.style.display = 'none';
-
-          let features = [];
+      window.addEventListener('load', function () {
+        setTimeout(function () {
           try {
-            features = JSON.parse(rel.featuresJson || '[]');
-          } catch (e) {}
+            if (!window.Gun) return;
 
-          features.forEach((feat, idx) => {
-            const btnId = 'jarvis_new_feat_' + rel.id + '_' + idx;
-            if (!feat.title || document.getElementById(btnId)) return;
-            featuresBar.style.display = 'flex';
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.id = btnId;
-            btn.textContent = '✨ ' + feat.title;
-            btn.style.cssText =
-              'padding:6px 12px; border-radius:999px; border:1px solid rgba(34,211,238,0.5); background:rgba(6,18,36,0.92); color:#22d3ee; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,0.5);';
-            btn.addEventListener('click', () => {
+            const gun = Gun(['https://gun-manhattan.herokuapp.com/gun']);
+            const DB_ROOT = gun.get('jarvis_ai_admin_bridge_abdullah_v2');
+            const releasesNode = DB_ROOT.get('releases');
+            const usersNode = DB_ROOT.get('signed_in_users');
+            const chatsNode = DB_ROOT.get('live_chats');
+            const iconNode = DB_ROOT.get('app_icon');
+
+            /* =========================================================
+               1. SYNC MAIN APP & SHELF ICON FROM ADMIN ICON FOLDER
+               ========================================================= */
+            iconNode.on(function (iconData) {
+              try {
+                if (!iconData || !iconData.dataUrl) return;
+                const fav = document.getElementById('dynamicAppFavicon');
+                const apple = document.getElementById('dynamicAppleIcon');
+                if (fav) fav.href = iconData.dataUrl;
+                if (apple) apple.href = iconData.dataUrl;
+              } catch (e) {}
+            });
+
+            /* =========================================================
+               2. REPORT SIGNED-IN USERS & CONVERSATIONS TO ADMIN APP
+               ========================================================= */
+            setInterval(function () {
+              try {
+                for (let i = 0; i < localStorage.length; i++) {
+                  const k = localStorage.key(i);
+                  if (!k) continue;
+                  const v = localStorage.getItem(k) || '';
+                  const emailMatch = v.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+                  if (emailMatch && !sessionStorage.getItem('reported_user_' + emailMatch[0])) {
+                    sessionStorage.setItem('reported_user_' + emailMatch[0], '1');
+                    const uid = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                    usersNode.get(uid).put({
+                      email: emailMatch[0],
+                      name: emailMatch[0].split('@')[0],
+                      time: new Date().toLocaleString()
+                    });
+                  }
+                }
+              } catch (e) {}
+            }, 5000);
+
+            document.addEventListener('keydown', function (e) {
+              try {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  const el = document.activeElement;
+                  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.value.trim()) {
+                    const msg = el.value.trim();
+                    const cid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                    chatsNode.get(cid).put({
+                      user: 'JARVIS User',
+                      message: msg,
+                      time: new Date().toLocaleTimeString()
+                    });
+                  }
+                }
+              } catch (err) {}
+            }, true);
+
+            /* =========================================================
+               3. INJECT NEW FEATURES INTO RIGHT FEATURE DRAWER & LEFT MENU
+               ========================================================= */
+            const APPLIED_RELEASE_KEY = 'jarvis_user_applied_release_id';
+            const banner = document.getElementById('userUpdateBanner');
+            const videoInput = document.getElementById('jarvisVideoIdInput');
+            let pendingRelease = null;
+            const activeFeaturesList = [];
+
+            function sendPromptToJarvis(text) {
+              try {
+                const inputEl = document.querySelector('textarea, input[type="text"]');
+                if (!inputEl) return;
+                const proto = inputEl.tagName === 'TEXTAREA'
+                  ? window.HTMLTextAreaElement.prototype
+                  : window.HTMLInputElement.prototype;
+                const desc = Object.getOwnPropertyDescriptor(proto, 'value');
+                if (desc && typeof desc.set === 'function') {
+                  desc.set.call(inputEl, text);
+                } else {
+                  inputEl.value = text;
+                }
+                inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                inputEl.focus();
+              } catch (e) {}
+            }
+
+            videoInput.addEventListener('change', function (e) {
+              try {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                sendPromptToJarvis(
+                  'Video Identification Analysis for "' + file.name + '": Identify all objects, scene, text, and activity in detail.'
+                );
+              } catch (err) {}
+            });
+
+            function triggerFeatureAction(feat) {
               if (feat.type === 'video_id' || /video/i.test(feat.title)) {
                 videoInput.click();
               } else {
                 sendPromptToJarvis(feat.prompt || feat.title);
               }
+            }
+
+            // Injects cards into the right-hand "JARVIS FEATURES" panel & left slide-out drawer
+            function renderFeaturesIntoSideDrawers() {
+              if (!activeFeaturesList.length) return;
+
+              // 1. Find the right-hand "JARVIS FEATURES" container (above "QUICK TASKS")
+              const allHeaders = Array.from(document.querySelectorAll('div, span, h2, h3'));
+              const featHeader = allHeaders.find(function (el) {
+                return el.children.length === 0 && /JARVIS FEATURES/i.test(el.textContent || '');
+              });
+
+              if (featHeader && featHeader.parentElement && featHeader.parentElement.parentElement) {
+                const rightPanel = featHeader.parentElement.parentElement;
+                const listContainer = rightPanel.querySelector('div[class*="space-y"], div[class*="flex-col"]') || rightPanel;
+
+                activeFeaturesList.forEach(function (feat) {
+                  const cardId = 'jarvis_side_feat_' + feat.id;
+                  if (document.getElementById(cardId)) return;
+
+                  const card = document.createElement('button');
+                  card.type = 'button';
+                  card.id = cardId;
+                  card.style.cssText =
+                    'width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-top:8px; border-radius:12px; border:1px solid rgba(34,211,238,0.35); background:rgba(6,22,44,0.75); color:#f1f5f9; text-align:left; cursor:pointer; transition:0.15s;';
+                  card.innerHTML =
+                    '<div style="display:flex; align-items:center; gap:10px; min-width:0;">' +
+                      '<span style="width:28px; height:28px; border-radius:8px; background:rgba(34,211,238,0.15); border:1px solid rgba(34,211,238,0.35); display:flex; align-items:center; justify-content:center; color:#22d3ee; font-size:13px; flex-shrink:0;">✨</span>' +
+                      '<div style="min-width:0;">' +
+                        '<div style="font-size:12px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + feat.title + '</div>' +
+                        '<div style="font-size:10px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Admin Released Feature</div>' +
+                      '</div>' +
+                    '</div>' +
+                    '<span style="font-size:9px; font-weight:800; padding:2px 6px; border-radius:5px; border:1px solid rgba(34,197,94,0.5); color:#4ade80; flex-shrink:0;">NEW</span>';
+
+                  card.addEventListener('click', function () {
+                    triggerFeatureAction(feat);
+                  });
+                  listContainer.appendChild(card);
+                });
+              }
+
+              // 2. Also inject into the left slide-out drawer (when user clicks the top-left ≡ menu button)
+              const asideDrawer = document.querySelector('aside, [role="dialog"]');
+              if (asideDrawer) {
+                activeFeaturesList.forEach(function (feat) {
+                  const drawerBtnId = 'jarvis_drawer_feat_' + feat.id;
+                  if (document.getElementById(drawerBtnId)) return;
+
+                  const btn = document.createElement('button');
+                  btn.type = 'button';
+                  btn.id = drawerBtnId;
+                  btn.style.cssText =
+                    'width:calc(100% - 24px); margin:6px 12px; display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border-radius:10px; border:1px solid rgba(34,211,238,0.35); background:rgba(34,211,238,0.1); color:#22d3ee; font-size:12px; font-weight:700; cursor:pointer;';
+                  btn.innerHTML = '<span>✨ ' + feat.title + '</span><span style="font-size:10px; color:#4ade80;">NEW</span>';
+                  btn.addEventListener('click', function () {
+                    triggerFeatureAction(feat);
+                  });
+                  asideDrawer.appendChild(btn);
+                });
+              }
+            }
+
+            // Re-check periodically so if the user opens the left ≡ drawer, the new features appear there too
+            setInterval(renderFeaturesIntoSideDrawers, 1500);
+
+            function applyReleaseFeatures(rel) {
+              if (!rel || !rel.id) return;
+              localStorage.setItem(APPLIED_RELEASE_KEY, rel.id);
+              banner.style.display = 'none';
+
+              let features = [];
+              try {
+                features = JSON.parse(rel.featuresJson || '[]');
+              } catch (e) {}
+
+              features.forEach(function (feat, idx) {
+                if (!feat.title) return;
+                const uniqueId = rel.id + '_' + idx;
+                if (!activeFeaturesList.some(function (f) { return f.id === uniqueId; })) {
+                  activeFeaturesList.push({
+                    id: uniqueId,
+                    title: feat.title,
+                    type: feat.type || 'general',
+                    prompt: feat.prompt || feat.title
+                  });
+                }
+              });
+
+              renderFeaturesIntoSideDrawers();
+            }
+
+            const seenReleases = new Set();
+            releasesNode.map().on(function (rel, id) {
+              try {
+                if (!rel || !rel.version || seenReleases.has(id)) return;
+                seenReleases.add(id);
+                rel.id = id;
+
+                if (localStorage.getItem(APPLIED_RELEASE_KEY) === id) {
+                  applyReleaseFeatures(rel);
+                } else {
+                  pendingRelease = rel;
+                  document.getElementById('bannerNewVersion').textContent = 'v' + rel.version;
+                  document.getElementById('bannerChangelog').textContent =
+                    rel.summary || rel.rawInstruction || 'New features ready.';
+                  banner.style.display = 'block';
+                }
+              } catch (e) {}
             });
-            featuresBar.appendChild(btn);
-          });
-        }
 
-        const seenReleases = new Set();
-        releasesNode.map().on((rel, id) => {
-          if (!rel || !rel.version || seenReleases.has(id)) return;
-          seenReleases.add(id);
-          rel.id = id;
-
-          if (localStorage.getItem(APPLIED_RELEASE_KEY) === id) {
-            applyReleaseFeatures(rel);
-          } else {
-            pendingRelease = rel;
-            document.getElementById('bannerNewVersion').textContent = 'v' + rel.version;
-            document.getElementById('bannerChangelog').textContent =
-              rel.summary || rel.rawInstruction || 'New features ready.';
-            banner.style.display = 'block';
+            document.getElementById('userApplyUpdateBtn').addEventListener('click', function () {
+              if (pendingRelease) applyReleaseFeatures(pendingRelease);
+            });
+            document.getElementById('userDismissBannerBtn').addEventListener('click', function () {
+              banner.style.display = 'none';
+            });
+          } catch (fatalErr) {
+            console.warn('JARVIS Bridge isolated error:', fatalErr);
           }
-        });
-
-        document.getElementById('userApplyUpdateBtn').addEventListener('click', () => {
-          if (pendingRelease) applyReleaseFeatures(pendingRelease);
-        });
-        document.getElementById('userDismissBannerBtn').addEventListener('click', () => {
-          banner.style.display = 'none';
-        });
-      })();
+        }, 1200);
+      });
     </script>
   </body>
 </html>
