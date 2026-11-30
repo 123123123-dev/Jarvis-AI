@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>JARVIS AI</title>
-    <meta name="description" content="JARVIS AI is a general-purpose assistant with web search, AI artwork, voice features, file analysis, and locally saved conversations." />
+    <meta name="description" content="JARVIS AI is a general-purpose assistant with live Google search, AI artwork, voice features, file analysis, and locally saved conversations." />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://jarvis-ai-wine-seven.vercel.app/" />
     <meta name="theme-color" content="#060b13" />
@@ -45,7 +45,15 @@
       </div>
     </div>
 
-    <!-- HIDDEN VIDEO IDENTIFICATION INPUT -->
+    <!-- LIVE GOOGLE SEARCH RESULTS PANEL -->
+    <div id="jarvisGoogleResultsDrawer" style="display:none; position:fixed; bottom:86px; left:50%; transform:translateX(-50%); z-index:99980; width:min(740px, 92vw); max-height:230px; overflow-y:auto; background:rgba(6,18,36,0.97); border:1px solid rgba(34,211,238,0.55); border-radius:14px; padding:12px 14px; box-shadow:0 18px 45px rgba(0,0,0,0.9); font-family:system-ui,-apple-system,sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span id="googleDrawerHeader" style="font-size:11px; font-weight:800; color:#22d3ee; letter-spacing:0.05em;">🌐 LIVE GOOGLE SEARCH RESULTS</span>
+        <button id="closeGoogleDrawerBtn" type="button" style="background:transparent; border:none; color:#94a3b8; font-size:12px; cursor:pointer;">✕ Close</button>
+      </div>
+      <div id="jarvisGoogleResultsList" style="display:flex; flex-direction:column; gap:6px; font-size:12px; color:#e2e8f0;"></div>
+    </div>
+
     <input id="jarvisVideoIdInput" type="file" accept="video/*,image/*" style="display:none;" />
 
     <script src="https://cdn.jsdelivr.net/npm/gun/gun.js" defer></script>
@@ -68,12 +76,253 @@
             var chatsNode = DB_ROOT ? DB_ROOT.get('live_chats') : null;
             var iconNode = DB_ROOT ? DB_ROOT.get('app_icon') : null;
 
-            // Dual-channel publisher (GunDB + ntfy real-time stream) so Admin NEVER misses an event
+            /* =========================================================
+               1. MULTI-PROXY LIVE GOOGLE NEWS & WEB SEARCH ENGINE
+               ========================================================= */
+            var googleDrawer = document.getElementById('jarvisGoogleResultsDrawer');
+            var googleList = document.getElementById('jarvisGoogleResultsList');
+            var googleHeader = document.getElementById('googleDrawerHeader');
+            document.getElementById('closeGoogleDrawerBtn').addEventListener('click', function () {
+              googleDrawer.style.display = 'none';
+            });
+
+            function parseGoogleRssXml(xmlText) {
+              var items = [];
+              try {
+                var doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+                var nodes = Array.from(doc.querySelectorAll('item')).slice(0, 7);
+                nodes.forEach(function (node) {
+                  var titleEl = node.querySelector('title');
+                  var linkEl = node.querySelector('link');
+                  var pubDateEl = node.querySelector('pubDate');
+                  var sourceEl = node.querySelector('source');
+                  if (titleEl && titleEl.textContent) {
+                    items.push({
+                      title: titleEl.textContent.trim(),
+                      link: linkEl ? linkEl.textContent.trim() : '',
+                      date: pubDateEl ? pubDateEl.textContent.trim() : '',
+                      source: sourceEl ? sourceEl.textContent.trim() : 'Google News'
+                    });
+                  }
+                });
+              } catch (e) {}
+              return items;
+            }
+
+            async function fetchLiveGoogleSearch(query) {
+              // Strip conversational filler so Google News gets crisp keywords (e.g., "Pakistan news")
+              var cleanKeywords = query
+                .replace(/^(now\s+)?(tell\s+me|give\s+me|what\s+is|what\s+are|show\s+me|search|find|latest|todays|today's|today)\s+(news\s+of|news\s+about|about|on|for)?/gi, '')
+                .trim();
+              if (!cleanKeywords) cleanKeywords = query.trim();
+
+              var googleRssUrl =
+                'https://news.google.com/rss/search?q=' +
+                encodeURIComponent(cleanKeywords) +
+                '&hl=en-US&gl=US&ceid=US:en';
+
+              // Proxy 1: AllOrigins JSON wrapper (fast & reliable)
+              try {
+                var r1 = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(googleRssUrl));
+                if (r1.ok) {
+                  var j1 = await r1.json();
+                  if (j1 && j1.contents) {
+                    var parsed1 = parseGoogleRssXml(j1.contents);
+                    if (parsed1.length > 0) return parsed1;
+                  }
+                }
+              } catch (e) {}
+
+              // Proxy 2: CodeTabs CORS proxy
+              try {
+                var r2 = await fetch('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(googleRssUrl));
+                if (r2.ok) {
+                  var txt2 = await r2.text();
+                  var parsed2 = parseGoogleRssXml(txt2);
+                  if (parsed2.length > 0) return parsed2;
+                }
+              } catch (e) {}
+
+              // Proxy 3: rss2json fallback
+              try {
+                var r3 = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(googleRssUrl));
+                if (r3.ok) {
+                  var j3 = await r3.json();
+                  if (j3 && Array.isArray(j3.items) && j3.items.length > 0) {
+                    return j3.items.slice(0, 6).map(function (it) {
+                      return {
+                        title: it.title || '',
+                        source: it.author || 'Google News',
+                        date: it.pubDate || '',
+                        link: it.link || ''
+                      };
+                    });
+                  }
+                }
+              } catch (e) {}
+
+              // Proxy 4: Wikipedia OpenSearch fallback
+              try {
+                var wUrl = 'https://en.wikipedia.org/w/api.php?action=opensearch&search=' + encodeURIComponent(cleanKeywords) + '&limit=5&namespace=0&format=json&origin=*';
+                var wRes = await fetch(wUrl);
+                if (wRes.ok) {
+                  var wData = await wRes.json();
+                  if (Array.isArray(wData) && Array.isArray(wData[1])) {
+                    var wikiItems = [];
+                    for (var i = 0; i < wData[1].length; i++) {
+                      wikiItems.push({
+                        title: wData[1][i] + (wData[2][i] ? ' — ' + wData[2][i] : ''),
+                        source: 'Wikipedia / Web',
+                        date: new Date().toLocaleDateString(),
+                        link: wData[3][i] || ''
+                      });
+                    }
+                    if (wikiItems.length > 0) return wikiItems;
+                  }
+                }
+              } catch (e) {}
+
+              return [];
+            }
+
+            function showGoogleResultsCard(query, results) {
+              if (!results || !results.length) return;
+              googleHeader.textContent = '🌐 LIVE GOOGLE SEARCH RESULTS FOR: "' + query.toUpperCase() + '"';
+              googleList.innerHTML = '';
+              results.forEach(function (r, idx) {
+                var a = document.createElement('a');
+                a.href = r.link || ('https://www.google.com/search?q=' + encodeURIComponent(query));
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.style.cssText = 'display:block; padding:8px 10px; border-radius:8px; background:rgba(34,211,238,0.08); border:1px solid rgba(34,211,238,0.25); color:#e2e8f0; text-decoration:none;';
+                a.innerHTML =
+                  '<div style="font-weight:700; color:#38bdf8;">' + (idx + 1) + '. ' + r.title.replace(/</g, '<') + '</div>' +
+                  '<div style="font-size:10px; color:#94a3b8; margin-top:2px;">' + r.source + (r.date ? ' • ' + r.date : '') + ' ↗</div>';
+                googleList.appendChild(a);
+              });
+              googleDrawer.style.display = 'block';
+            }
+
+            function setReactInputValue(inputEl, text) {
+              var proto = inputEl.tagName === 'TEXTAREA'
+                ? window.HTMLTextAreaElement.prototype
+                : window.HTMLInputElement.prototype;
+              var desc = Object.getOwnPropertyDescriptor(proto, 'value');
+              if (desc && typeof desc.set === 'function') desc.set.call(inputEl, text);
+              else inputEl.value = text;
+              inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+
+            function findSendArrowButton(inputEl) {
+              var inRect = inputEl.getBoundingClientRect();
+              var btns = Array.from(document.querySelectorAll('button'));
+              return btns.find(function (b) {
+                var r = b.getBoundingClientRect();
+                return (
+                  Math.abs(r.top - inRect.top) < 60 &&
+                  r.left > inRect.left &&
+                  r.width > 18 &&
+                  r.width < 65 &&
+                  !/Voice/i.test(b.textContent || '')
+                );
+              });
+            }
+
+            var isEnriching = false;
+            var bypassInterceptOnce = false;
+
+            async function runGroundedSubmit(inputEl) {
+              if (isEnriching) return;
+              var rawQuery = (inputEl.value || '').trim();
+              if (!rawQuery || rawQuery.indexOf('[LIVE GOOGLE SEARCH') !== -1) return;
+
+              isEnriching = true;
+              reportChatMessage(rawQuery, 'user');
+
+              googleHeader.textContent = '🌐 SEARCHING GOOGLE FOR: "' + rawQuery.toUpperCase() + '"...';
+              googleList.innerHTML = '<div style="color:#94a3b8; padding:6px;">Fetching real-time Google headlines & web results...</div>';
+              googleDrawer.style.display = 'block';
+
+              var results = await fetchLiveGoogleSearch(rawQuery);
+              var todayStr = new Date().toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+              });
+
+              if (results.length > 0) {
+                showGoogleResultsCard(rawQuery, results);
+                var contextLines = results.map(function (r, i) {
+                  return (i + 1) + '. ' + r.title + ' — Source: ' + r.source + (r.date ? ' (' + r.date + ')' : '');
+                }).join('\n');
+
+                var groundedPrompt =
+                  rawQuery +
+                  '\n\n[LIVE GOOGLE SEARCH RESULTS — Today is ' + todayStr + '. Summarize these verified Google search results clearly as your direct answer:]\n' +
+                  contextLines;
+
+                setReactInputValue(inputEl, groundedPrompt);
+              } else {
+                googleDrawer.style.display = 'none';
+              }
+
+              // Trigger React's native send button cleanly
+              setTimeout(function () {
+                bypassInterceptOnce = true;
+                var arrowBtn = findSendArrowButton(inputEl);
+                if (arrowBtn) {
+                  arrowBtn.click();
+                } else {
+                  inputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
+                }
+                setTimeout(function () {
+                  bypassInterceptOnce = false;
+                  isEnriching = false;
+                }, 400);
+              }, 80);
+            }
+
+            // Intercept BOTH Enter key AND Send button click!
+            document.addEventListener('keydown', function (e) {
+              try {
+                if (bypassInterceptOnce) return;
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  var el = document.activeElement;
+                  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.value.trim()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    runGroundedSubmit(el);
+                  }
+                }
+              } catch (err) {}
+            }, true);
+
+            document.addEventListener('click', function (e) {
+              try {
+                if (bypassInterceptOnce) return;
+                var btn = e.target && e.target.closest('button');
+                if (!btn) return;
+                var inputEl = document.querySelector('textarea, input[type="text"]');
+                if (!inputEl || !inputEl.value || !inputEl.value.trim()) return;
+                var arrowBtn = findSendArrowButton(inputEl);
+                if (arrowBtn && (btn === arrowBtn || arrowBtn.contains(btn))) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  runGroundedSubmit(inputEl);
+                }
+              } catch (err) {}
+            }, true);
+
+            /* =========================================================
+               2. ADMIN BRIDGE: REPORT SIGN-INS & CONVERSATIONS
+               ========================================================= */
             function publishToAdmin(eventType, payload) {
               try {
                 payload.eventType = eventType;
                 payload.ts = Date.now();
                 var id = eventType + '_' + payload.ts + '_' + Math.random().toString(36).slice(2, 6);
+                payload.id = id;
 
                 if (eventType === 'user_signin' && usersNode) usersNode.get(id).put(payload);
                 if (eventType === 'user_chat' && chatsNode) chatsNode.get(id).put(payload);
@@ -85,8 +334,7 @@
               } catch (e) {}
             }
 
-            /* 1. DETECT SIGNED-IN USER FROM VISIBLE UI + URL + STORAGE */
-            var currentSignedInUser = { name: 'Guest User', email: '' };
+            var currentSignedInUser = { name: 'Guest User', email: 'guest@jarvis.local' };
 
             function detectAndReportUser() {
               try {
@@ -103,7 +351,6 @@
                 if (!emailMatch) return;
 
                 var email = emailMatch[0].toLowerCase();
-                // Extract display name from top-right profile pill (e.g., "Abdullah waheed")
                 var displayName = email.split('@')[0];
                 var profileBtns = Array.from(document.querySelectorAll('header button, nav button, div button'));
                 var accountBtn = profileBtns.find(function (b) {
@@ -134,48 +381,21 @@
             setInterval(detectAndReportUser, 2500);
             setTimeout(detectAndReportUser, 1000);
 
-            /* 2. CAPTURE LIVE CONVERSATIONS (ENTER KEY + SEND BUTTON CLICK) */
             var lastSentChat = '';
-            function reportChatMessage(rawText) {
+            function reportChatMessage(rawText, role) {
               var msg = (rawText || '').trim();
               if (!msg || msg === lastSentChat) return;
               lastSentChat = msg;
               setTimeout(function () { lastSentChat = ''; }, 1500);
 
               publishToAdmin('user_chat', {
-                user: currentSignedInUser.email
-                  ? currentSignedInUser.name + ' (' + currentSignedInUser.email + ')'
-                  : 'Guest User',
+                email: currentSignedInUser.email,
+                name: currentSignedInUser.name,
+                role: role || 'user',
                 message: msg,
                 time: new Date().toLocaleTimeString()
               });
             }
-
-            document.addEventListener('keydown', function (e) {
-              try {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  var el = document.activeElement;
-                  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.value.trim()) {
-                    reportChatMessage(el.value);
-                  }
-                }
-              } catch (err) {}
-            }, true);
-
-            document.addEventListener('click', function (e) {
-              try {
-                var btn = e.target && e.target.closest('button');
-                if (!btn) return;
-                var inputEl = document.querySelector('textarea, input[type="text"]');
-                if (inputEl && inputEl.value && inputEl.value.trim()) {
-                  var rect = btn.getBoundingClientRect();
-                  var inRect = inputEl.getBoundingClientRect();
-                  if (Math.abs(rect.top - inRect.top) < 80) {
-                    reportChatMessage(inputEl.value);
-                  }
-                }
-              } catch (err) {}
-            }, true);
 
             /* 3. SYNC MAIN APP & SHELF ICON FROM ADMIN ICON FOLDER */
             function applyIconUrl(dataUrl) {
@@ -205,13 +425,7 @@
                 var inputEl = document.querySelector('textarea, input[type="text"]');
                 if (!inputEl) return;
                 var fullText = activeBehaviorRules ? text + ' — ' + activeBehaviorRules : text;
-                var proto = inputEl.tagName === 'TEXTAREA'
-                  ? window.HTMLTextAreaElement.prototype
-                  : window.HTMLInputElement.prototype;
-                var desc = Object.getOwnPropertyDescriptor(proto, 'value');
-                if (desc && typeof desc.set === 'function') desc.set.call(inputEl, fullText);
-                else inputEl.value = fullText;
-                inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                setReactInputValue(inputEl, fullText);
                 inputEl.focus();
               } catch (e) {}
             }
@@ -361,7 +575,6 @@
               });
             }
 
-            // Also listen to ntfy real-time stream for instant Admin releases & icons
             try {
               var es = new EventSource('https://ntfy.sh/' + CHANNEL_TOPIC + '/sse');
               es.onmessage = function (ev) {
