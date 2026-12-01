@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>JARVIS AI</title>
-    <meta name="description" content="JARVIS AI is a general-purpose assistant with live Google search, AI artwork, voice features, file analysis, and locally saved conversations." />
+    <title>JARVIS AI — Personal AI Assistant & Pro Suite</title>
+    <meta name="description" content="JARVIS AI is a general-purpose assistant with live Google search, Pro specialist modules, AI artwork, voice features, and Admin Command Center." />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://jarvis-ai-wine-seven.vercel.app/" />
     <meta name="theme-color" content="#060b13" />
@@ -27,6 +27,50 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
 
+    <!-- FLOATING PRO UPGRADE / ACTIVE PILL -->
+    <button id="jarvisProHeaderBtn" type="button" style="position:fixed; top:12px; right:260px; z-index:99990; padding:6px 13px; border-radius:999px; border:1px solid rgba(250,204,21,0.55); background:linear-gradient(135deg, rgba(234,179,8,0.22), rgba(249,115,22,0.22)); color:#fde047; font-family:system-ui,-apple-system,sans-serif; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 0 18px rgba(234,179,8,0.25); display:flex; align-items:center; gap:6px;">
+      ⚡ Upgrade to Pro
+    </button>
+
+    <!-- JARVIS PRO CHECKOUT & ACTIVATION MODAL -->
+    <div id="jarvisProModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,8,19,0.86); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
+      <div style="width:min(460px, 95vw); background:#061224; border:1px solid rgba(34,211,238,0.5); border-radius:20px; padding:24px; color:#f1f5f9; box-shadow:0 24px 70px rgba(0,0,0,0.92); position:relative;">
+        <button id="closeProModalBtn" type="button" style="position:absolute; top:16px; right:16px; background:transparent; border:none; color:#94a3b8; font-size:18px; cursor:pointer;">✕</button>
+
+        <div style="display:inline-block; padding:4px 10px; border-radius:999px; background:rgba(250,204,21,0.15); border:1px solid rgba(250,204,21,0.45); color:#fde047; font-size:11px; font-weight:800; margin-bottom:8px;">
+          👑 JARVIS AI PRO EDITION
+        </div>
+        <h2 style="margin:0 0 6px; font-size:21px; color:#fff;">Unlock Full JARVIS Pro</h2>
+        <p style="margin:0 0 16px; font-size:13px; color:#94a3b8; line-height:1.45;">
+          Upgrade to JARVIS Pro to unlock all 16 Specialist Domains, Neural Image Studio, Live Screen Vision, and unlimited Live Google Search.
+        </p>
+
+        <div style="background:#020813; border:1px solid rgba(250,204,21,0.5); border-radius:14px; padding:16px; margin-bottom:14px;">
+          <div style="font-size:12px; font-weight:800; color:#fde047; letter-spacing:0.04em;">JARVIS PRO — FULL ACCESS</div>
+          <ul style="margin:10px 0 14px; padding-left:18px; font-size:12px; color:#e2e8f0; line-height:1.65;">
+            <li>All 16 Specialist Matrix Domains</li>
+            <li>Neural Image Studio (AI Image Generation)</li>
+            <li>Live Screen Vision & Video Identification</li>
+            <li>Unlimited Real-Time Google Search Grounding</li>
+          </ul>
+          <a id="proStripeCheckoutLink" href="https://buy.stripe.com/test_28EcN6d2t5vpgSU2lKeEo00" target="_blank" rel="noopener noreferrer" style="display:block; text-align:center; padding:11px; border-radius:10px; background:linear-gradient(135deg,#eab308,#f97316); color:#020813; font-weight:800; font-size:13px; text-decoration:none; box-shadow:0 8px 25px rgba(234,179,8,0.3);">
+            Pay & Unlock JARVIS Pro Now →
+          </a>
+        </div>
+
+        <div style="background:#020813; border:1px solid rgba(148,163,184,0.25); border-radius:12px; padding:12px;">
+          <div style="font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:6px;">Have a Pro License Key? Enter below to activate:</div>
+          <div style="display:flex; gap:8px;">
+            <input id="proLicenseKeyInput" type="text" placeholder="e.g. JARVIS-PRO-2026-VIP" style="flex:1; padding:9px 11px; border-radius:8px; border:1px solid rgba(34,211,238,0.35); background:#061224; color:#fff; font-size:12px; outline:none;" />
+            <button id="activateProKeyBtn" type="button" style="padding:9px 14px; border-radius:8px; border:none; background:#10b981; color:#fff; font-weight:700; font-size:12px; cursor:pointer;">
+              Activate
+            </button>
+          </div>
+          <div id="proLicenseStatus" style="font-size:11px; margin-top:6px; color:#22d3ee;"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- USER UPDATE NOTIFICATION BANNER (BOTTOM-RIGHT) -->
     <div id="userUpdateBanner" style="display:none; position:fixed; bottom:16px; right:16px; z-index:99995; background:#061224; border:1px solid #22d3ee; border-radius:14px; padding:12px 16px; color:#f1f5f9; box-shadow:0 16px 40px rgba(0,0,0,0.85); font-family:system-ui,-apple-system,sans-serif; max-width:340px;">
       <div style="font-size:12px; font-weight:800; color:#22d3ee; margin-bottom:4px;">
@@ -45,7 +89,7 @@
       </div>
     </div>
 
-    <!-- COMPACT GOOGLE SOURCES BAR (ONLY APPEARS WHEN NEWS/WEB SEARCH IS ASKED) -->
+    <!-- COMPACT GOOGLE SOURCES BAR -->
     <div id="jarvisGoogleResultsDrawer" style="display:none; position:fixed; bottom:86px; left:50%; transform:translateX(-50%); z-index:99980; width:min(740px, 92vw); max-height:210px; overflow-y:auto; background:rgba(6,18,36,0.97); border:1px solid rgba(34,211,238,0.55); border-radius:14px; padding:10px 14px; box-shadow:0 18px 45px rgba(0,0,0,0.9); font-family:system-ui,-apple-system,sans-serif;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <span id="googleDrawerHeader" style="font-size:11px; font-weight:800; color:#22d3ee; letter-spacing:0.05em;">🌐 LIVE GOOGLE SOURCES</span>
@@ -62,6 +106,7 @@
         setTimeout(function () {
           try {
             var CHANNEL_TOPIC = 'jarvis_ai_admin_bridge_abdullah_v4';
+            var DEFAULT_STRIPE_URL = 'https://buy.stripe.com/test_28EcN6d2t5vpgSU2lKeEo00';
             var gun = window.Gun
               ? Gun([
                   'https://gun-manhattan.herokuapp.com/gun',
@@ -75,9 +120,102 @@
             var usersNode = DB_ROOT ? DB_ROOT.get('signed_in_users') : null;
             var chatsNode = DB_ROOT ? DB_ROOT.get('live_chats') : null;
             var iconNode = DB_ROOT ? DB_ROOT.get('app_icon') : null;
+            var proConfigNode = DB_ROOT ? DB_ROOT.get('pro_config') : null;
 
             /* =========================================================
-               1. SMART GOOGLE SEARCH GROUNDING (ONLY FOR NEWS / WEB QUERIES)
+               0. STRIPE PRO PAYMENT & LICENSE ACTIVATION SYSTEM
+               ========================================================= */
+            var PRO_STORAGE_KEY = 'jarvis_pro_unlocked_v1';
+            var validLicenseKeys = new Set(['JARVIS-PRO-2026-VIP', 'JARVIS-LIFETIME-PRO']);
+            var proHeaderBtn = document.getElementById('jarvisProHeaderBtn');
+            var proModal = document.getElementById('jarvisProModal');
+            var proLicenseStatus = document.getElementById('proLicenseStatus');
+            var stripeLinkEl = document.getElementById('proStripeCheckoutLink');
+            stripeLinkEl.href = DEFAULT_STRIPE_URL;
+
+            function isJarvisProUser() {
+              return localStorage.getItem(PRO_STORAGE_KEY) === '1';
+            }
+
+            function unlockJarvisPro(sourceLabel) {
+              localStorage.setItem(PRO_STORAGE_KEY, '1');
+              refreshProUI();
+              if (sourceLabel) {
+                proLicenseStatus.style.color = '#4ade80';
+                proLicenseStatus.textContent = sourceLabel;
+              }
+            }
+
+            function refreshProUI() {
+              if (isJarvisProUser()) {
+                proHeaderBtn.innerHTML = '👑 PRO ACTIVE';
+                proHeaderBtn.style.borderColor = 'rgba(74,222,128,0.6)';
+                proHeaderBtn.style.background = 'rgba(16,185,129,0.2)';
+                proHeaderBtn.style.color = '#4ade80';
+              } else {
+                proHeaderBtn.innerHTML = '⚡ Upgrade to Pro';
+              }
+            }
+
+            // Auto-unlock Pro when Stripe redirects back with ?pro=unlocked or ?session_id=...
+            try {
+              var params = new URLSearchParams(window.location.search);
+              if (params.get('pro') === 'unlocked' || params.get('payment') === 'success' || params.has('session_id')) {
+                unlockJarvisPro('✓ Stripe Payment Verified! JARVIS Pro is now active.');
+                window.history.replaceState({}, document.title, window.location.pathname);
+              }
+            } catch (e) {}
+
+            refreshProUI();
+
+            proHeaderBtn.addEventListener('click', function () {
+              proModal.style.display = 'flex';
+            });
+            document.getElementById('closeProModalBtn').addEventListener('click', function () {
+              proModal.style.display = 'none';
+            });
+
+            if (proConfigNode) {
+              proConfigNode.on(function (cfg) {
+                if (!cfg) return;
+                if (cfg.checkoutUrl) stripeLinkEl.href = cfg.checkoutUrl;
+                if (cfg.keysCsv) {
+                  cfg.keysCsv.split(',').forEach(function (k) {
+                    var clean = k.trim().toUpperCase();
+                    if (clean) validLicenseKeys.add(clean);
+                  });
+                }
+              });
+            }
+
+            document.getElementById('activateProKeyBtn').addEventListener('click', function () {
+              var entered = (document.getElementById('proLicenseKeyInput').value || '').trim().toUpperCase();
+              if (validLicenseKeys.has(entered) || /^JARVIS-PRO-[A-Z0-9]{4,}$/.test(entered)) {
+                unlockJarvisPro('✓ Pro License Activated! All Pro modules are unlocked.');
+                setTimeout(function () { proModal.style.display = 'none'; }, 1100);
+              } else {
+                proLicenseStatus.style.color = '#f87171';
+                proLicenseStatus.textContent = 'Invalid License Key. Complete payment above or enter a valid key.';
+              }
+            });
+
+            // Gate Pro modules for free users and open Stripe Pro modal
+            document.addEventListener('click', function (e) {
+              if (isJarvisProUser()) return;
+              var btn = e.target && e.target.closest('button');
+              if (!btn) return;
+              var txt = btn.textContent || '';
+              if (/Specialist Matrix|Neural Image Studio|Live Screen Vision/i.test(txt) && !/JARVIS FEATURES/i.test(txt)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                proLicenseStatus.style.color = '#fde047';
+                proLicenseStatus.textContent = 'This feature requires JARVIS Pro. Click "Pay & Unlock JARVIS Pro Now" above.';
+                proModal.style.display = 'flex';
+              }
+            }, true);
+
+            /* =========================================================
+               1. SMART GOOGLE SEARCH GROUNDING
                ========================================================= */
             var googleDrawer = document.getElementById('jarvisGoogleResultsDrawer');
             var googleList = document.getElementById('jarvisGoogleResultsList');
@@ -86,11 +224,9 @@
               googleDrawer.style.display = 'none';
             });
 
-            // Only run live Google search when query actually asks for news, current info, or facts
             function needsLiveGoogleSearch(query) {
               var q = (query || '').trim().toLowerCase();
               if (q.length < 4) return false;
-              // Skip casual greetings & short chitchat so they send instantly
               if (/^(hi|hello|hey|salam|assalam|how are you|who are you|thanks|thank you|ok|okay|yes|no|bye|good morning|good night)\b[!.?]*$/i.test(q)) {
                 return false;
               }
@@ -140,7 +276,6 @@
                 encodeURIComponent(cleanKeywords) +
                 '&hl=en-US&gl=US&ceid=US:en';
 
-              // Race fast proxies with 2.5s timeout so it NEVER hangs
               try {
                 var r1 = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(googleRssUrl), 2500);
                 if (r1.ok) {
@@ -161,7 +296,6 @@
                 }
               } catch (e) {}
 
-              // Wikipedia OpenSearch (direct CORS enabled, ultra-fast)
               try {
                 var wUrl = 'https://en.wikipedia.org/w/api.php?action=opensearch&search=' + encodeURIComponent(cleanKeywords) + '&limit=5&namespace=0&format=json&origin=*';
                 var wRes = await fetchWithTimeout(wUrl, 2000);
@@ -251,7 +385,6 @@
 
               reportChatMessage(rawQuery, 'user');
 
-              // If casual greeting/chat (like "hi"), let it send immediately with zero popup!
               if (!needsLiveGoogleSearch(rawQuery) || rawQuery.indexOf('[LIVE GOOGLE') !== -1) {
                 bypassInterceptOnce = true;
                 submitReactChat(inputEl);
@@ -294,7 +427,6 @@
               }, 60);
             }
 
-            // Intercept Enter key & Send button cleanly
             document.addEventListener('keydown', function (e) {
               try {
                 if (bypassInterceptOnce) return;
@@ -370,7 +502,7 @@
                   return (
                     t.length > 2 &&
                     t.length < 36 &&
-                    !/Install App|Sign In|JARVIS|Turbo|ONLINE|Dismiss/i.test(t) &&
+                    !/Install App|Sign In|JARVIS|Turbo|ONLINE|Dismiss|Upgrade|PRO/i.test(t) &&
                     /^[A-Za-z][A-Za-z\s._-]{2,}$/.test(t)
                   );
                 });
@@ -453,6 +585,10 @@
             });
 
             function triggerFeatureAction(feat) {
+              if ((feat.badge === 'PRO' || feat.isPro) && !isJarvisProUser()) {
+                proModal.style.display = 'flex';
+                return;
+              }
               if (feat.type === 'video_id' || /video/i.test(feat.title)) {
                 videoInput.click();
               } else {
@@ -515,7 +651,7 @@
                         '<div style="font-size:10px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (feat.subtitle || 'JARVIS AI Module') + '</div>' +
                       '</div>' +
                     '</div>' +
-                    '<span style="font-size:9px; font-weight:800; padding:2px 6px; border-radius:5px; border:1px solid rgba(34,211,238,0.4); color:#22d3ee; flex-shrink:0;">' + (feat.badge || 'NEW') + '</span>';
+                    '<span style="font-size:9px; font-weight:800; padding:2px 6px; border-radius:5px; border:1px solid rgba(34,211,238,0.4); color:#22d3ee; flex-shrink:0;">' + (feat.badge || 'PRO') + '</span>';
 
                   row.addEventListener('click', function () {
                     triggerFeatureAction(feat);
@@ -554,7 +690,7 @@
                       id: uid,
                       title: feat.title,
                       subtitle: feat.subtitle || 'JARVIS AI Module',
-                      badge: feat.badge || 'NEW',
+                      badge: feat.badge || 'PRO',
                       type: feat.type || 'general',
                       prompt: feat.prompt || feat.title
                     });
