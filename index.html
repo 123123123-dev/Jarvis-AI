@@ -32,18 +32,18 @@
       ⚡ Upgrade to Pro
     </button>
 
-    <!-- JARVIS PRO CHECKOUT, PASSWORD & NEW PRO URL MODAL -->
+    <!-- JARVIS PRO CHECKOUT, ACCOUNT-BOUND PASSWORD & NEW PRO URL MODAL -->
     <div id="jarvisProModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,8,19,0.88); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
       <div style="width:min(490px, 95vw); background:#061224; border:1px solid rgba(34,211,238,0.5); border-radius:20px; padding:24px; color:#f1f5f9; box-shadow:0 24px 70px rgba(0,0,0,0.92); position:relative; max-height:92vh; overflow-y:auto;">
         <button id="closeProModalBtn" type="button" style="position:absolute; top:16px; right:16px; background:transparent; border:none; color:#94a3b8; font-size:18px; cursor:pointer;">✕</button>
 
         <div style="display:inline-block; padding:4px 10px; border-radius:999px; background:rgba(250,204,21,0.15); border:1px solid rgba(250,204,21,0.45); color:#fde047; font-size:11px; font-weight:800; margin-bottom:8px;">
-          👑 JARVIS AI PRO EDITION
+          👑 JARVIS AI PRO — ACCOUNT-LOCKED LICENSE
         </div>
-        <h2 style="margin:0 0 6px; font-size:21px; color:#fff;">Unlock Full JARVIS Pro</h2>
-        <p style="margin:0 0 14px; font-size:13px; color:#94a3b8; line-height:1.45;">
-          Pay the bill via Stripe to receive your Pro Password, unlock the New Pro URL, and install the Pro App on any device.
-        </p>
+        <h2 style="margin:0 0 6px; font-size:21px; color:#fff;">Unlock Pro for Your Signed-In ID</h2>
+        <div id="activeAccountBadge" style="font-size:12px; color:#22d3ee; background:rgba(34,211,238,0.1); border:1px solid rgba(34,211,238,0.3); padding:7px 11px; border-radius:8px; margin-bottom:14px;">
+          Checking signed-in account...
+        </div>
 
         <!-- PAYMENT RECEIPT BOX (SHOWN AFTER STRIPE PAYMENT RETURN) -->
         <div id="stripePaidReceiptBox" style="display:none; background:rgba(16,185,129,0.14); border:1px solid #10b981; border-radius:12px; padding:12px; margin-bottom:14px;">
@@ -62,34 +62,34 @@
         <div id="proPaymentCard" style="background:#020813; border:1px solid rgba(250,204,21,0.45); border-radius:14px; padding:14px; margin-bottom:14px;">
           <div style="font-size:12px; font-weight:800; color:#fde047;">STEP 1 — PAY BILL FOR PRO PASSWORD</div>
           <ul style="margin:8px 0 12px; padding-left:18px; font-size:12px; color:#e2e8f0; line-height:1.6;">
-            <li>All 16 Specialist Matrix Domains</li>
-            <li>Neural Image Studio & Live Screen Vision</li>
-            <li>Dedicated New Pro URL + Installable Pro App</li>
+            <li>Unlocks exclusively on your signed-in ID</li>
+            <li>All 16 Specialist Matrix Domains & Neural Image Studio</li>
+            <li>Dedicated Account-Bound Pro URL + Installable Pro App</li>
           </ul>
           <a id="proStripeCheckoutLink" href="https://buy.stripe.com/test_28EcN6d2t5vpgSU2lKeEo00" target="_blank" rel="noopener noreferrer" style="display:block; text-align:center; padding:11px; border-radius:10px; background:linear-gradient(135deg,#eab308,#f97316); color:#020813; font-weight:800; font-size:13px; text-decoration:none;">
             Pay Bill on Stripe to Get Password →
           </a>
         </div>
 
-        <!-- STEP 2: ENTER PASSWORD TO UNLOCK & GENERATE NEW URL -->
+        <!-- STEP 2: ENTER PASSWORD TO UNLOCK SPECIFIC SIGNED-IN ID -->
         <div style="background:#020813; border:1px solid rgba(34,211,238,0.35); border-radius:12px; padding:12px; margin-bottom:12px;">
-          <div style="font-size:11px; font-weight:700; color:#22d3ee; margin-bottom:6px;">STEP 2 — ENTER PRO PASSWORD TO UNLOCK APP & NEW PRO URL:</div>
+          <div style="font-size:11px; font-weight:700; color:#22d3ee; margin-bottom:6px;">STEP 2 — ENTER PRO PASSWORD FOR THIS SIGNED-IN ID:</div>
           <div style="display:flex; gap:8px;">
             <input id="proLicenseKeyInput" type="text" placeholder="Enter password: Jarvis.987987.abc@AB232323098" style="flex:1; padding:9px 11px; border-radius:8px; border:1px solid rgba(34,211,238,0.35); background:#061224; color:#fff; font-size:12px; outline:none;" />
             <button id="activateProKeyBtn" type="button" style="padding:9px 14px; border-radius:8px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:700; font-size:12px; cursor:pointer;">
-              Unlock Pro
+              Unlock ID
             </button>
           </div>
           <div id="proLicenseStatus" style="font-size:11px; margin-top:6px; color:#22d3ee;"></div>
         </div>
 
-        <!-- STEP 3: NEW PRO URL & INSTALL PRO APP (REVEALED WHEN UNLOCKED) -->
+        <!-- STEP 3: ACCOUNT-BOUND NEW PRO URL & INSTALL PRO APP -->
         <div id="unlockedProUrlBox" style="display:none; background:rgba(6,182,212,0.12); border:1px solid #22d3ee; border-radius:14px; padding:14px;">
           <div style="font-size:12px; font-weight:800; color:#4ade80; margin-bottom:4px;">
-            🌐 YOUR NEW JARVIS PRO URL IS ACTIVE:
+            🌐 YOUR ACCOUNT-BOUND PRO URL IS ACTIVE:
           </div>
           <p style="margin:0 0 8px; font-size:11px; color:#cbd5e1; line-height:1.4;">
-            Open or install the app using this new URL—PRO remains permanently active inside the installed app:
+            This URL unlocks PRO only when signed into this specific ID (or when installed as an app from this URL):
           </p>
           <div style="display:flex; gap:6px; margin-bottom:10px;">
             <input id="newProUrlDisplay" type="text" readonly style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid rgba(34,211,238,0.45); background:#020813; color:#22d3ee; font-size:11px; outline:none;" />
@@ -98,7 +98,7 @@
             </button>
           </div>
           <button id="installProAppFromModalBtn" type="button" style="width:100%; padding:10px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">
-            📲 Install JARVIS PRO App from New URL
+            📲 Install JARVIS PRO App for This ID
           </button>
         </div>
       </div>
@@ -142,6 +142,10 @@
             var DEFAULT_STRIPE_URL = 'https://buy.stripe.com/test_28EcN6d2t5vpgSU2lKeEo00';
             var REQUIRED_PRO_PASSWORD = 'Jarvis.987987.abc@AB232323098';
 
+            // Clear old global Pro keys so Pro is strictly bound to a specific signed-in ID
+            localStorage.removeItem('jarvis_pro_unlocked_v1');
+            localStorage.removeItem('jarvis_pro_unlocked_v2');
+
             var gun = window.Gun
               ? Gun([
                   'https://gun-manhattan.herokuapp.com/gun',
@@ -158,30 +162,47 @@
             var proConfigNode = DB_ROOT ? DB_ROOT.get('pro_config') : null;
 
             /* =========================================================
-               0. PRO PASSWORD, NEW PRO URL & PWA PRO INSTALL SYSTEM
+               0. ACCOUNT-BOUND PRO SYSTEM (ONLY UNLOCKS SPECIFIC SIGNED-IN ID)
                ========================================================= */
-            var PRO_STORAGE_KEY = 'jarvis_pro_unlocked_v2';
             var validPasswords = new Set([REQUIRED_PRO_PASSWORD]);
             var proHeaderBtn = document.getElementById('jarvisProHeaderBtn');
             var proModal = document.getElementById('jarvisProModal');
             var proLicenseStatus = document.getElementById('proLicenseStatus');
+            var activeAccountBadge = document.getElementById('activeAccountBadge');
             var stripeLinkEl = document.getElementById('proStripeCheckoutLink');
             var unlockedProUrlBox = document.getElementById('unlockedProUrlBox');
             var newProUrlDisplay = document.getElementById('newProUrlDisplay');
             stripeLinkEl.href = DEFAULT_STRIPE_URL;
 
-            function buildProUrl() {
-              var base = window.location.origin + window.location.pathname;
-              return base + '?pro=1&key=' + encodeURIComponent(REQUIRED_PRO_PASSWORD);
+            var currentSignedInUser = { name: 'Guest User', email: 'guest@jarvis.local' };
+
+            function getActiveAccountEmail() {
+              var email = (currentSignedInUser && currentSignedInUser.email) || '';
+              if (!email || email === 'guest@jarvis.local' || !email.includes('@')) return '';
+              return email.toLowerCase().trim();
             }
 
-            // Update PWA manifest dynamically so installing from the New Pro URL launches with PRO unlocked
-            function bindProManifest(proUrl) {
+            function getProStorageKeyForEmail(email) {
+              return 'jarvis_pro_account_lock_' + email.toLowerCase().trim();
+            }
+
+            function buildProUrlForAccount(email) {
+              var base = window.location.origin + window.location.pathname;
+              return (
+                base +
+                '?pro=1&uid=' +
+                encodeURIComponent(email) +
+                '&key=' +
+                encodeURIComponent(REQUIRED_PRO_PASSWORD)
+              );
+            }
+
+            function bindProManifest(proUrl, email) {
               try {
                 var dynamicManifest = {
-                  name: 'JARVIS AI PRO',
+                  name: 'JARVIS AI PRO (' + email + ')',
                   short_name: 'JARVIS PRO',
-                  description: 'JARVIS AI Pro Edition — Full Autonomous Intelligence',
+                  description: 'JARVIS AI Pro Edition — Licensed to ' + email,
                   start_url: proUrl,
                   scope: window.location.origin + '/',
                   display: 'standalone',
@@ -203,45 +224,78 @@
               } catch (e) {}
             }
 
+            // Returns true ONLY if the currently signed-in account has unlocked Pro
             function isJarvisProUser() {
-              return localStorage.getItem(PRO_STORAGE_KEY) === '1';
+              var activeEmail = getActiveAccountEmail();
+              if (!activeEmail) return false;
+              return localStorage.getItem(getProStorageKeyForEmail(activeEmail)) === '1';
             }
 
-            function activateProAndSwitchUrl(messageText) {
-              localStorage.setItem(PRO_STORAGE_KEY, '1');
-              var newProUrl = buildProUrl();
+            function syncProStateWithActiveAccount() {
+              var activeEmail = getActiveAccountEmail();
 
-              // Switch browser URL to the new Pro URL without reloading the page
-              try {
-                if (window.location.href !== newProUrl) {
-                  window.history.replaceState({ pro: true }, 'JARVIS AI PRO', newProUrl);
-                }
-              } catch (e) {}
+              if (!activeEmail) {
+                // Not signed in: always Free tier in every tab
+                activeAccountBadge.style.color = '#fbbf24';
+                activeAccountBadge.textContent = '⚠ Not signed in — Please Sign In with your ID first to unlock Pro.';
+                proHeaderBtn.innerHTML = '⚡ Upgrade to Pro';
+                proHeaderBtn.style.borderColor = 'rgba(250,204,21,0.55)';
+                proHeaderBtn.style.background = 'linear-gradient(135deg, rgba(234,179,8,0.22), rgba(249,115,22,0.22))';
+                proHeaderBtn.style.color = '#fde047';
+                unlockedProUrlBox.style.display = 'none';
+                document.getElementById('proPaymentCard').style.display = 'block';
+                return;
+              }
 
-              document.title = 'JARVIS AI PRO — Unlocked Edition';
-              bindProManifest(newProUrl);
+              var isUnlockedForThisId = localStorage.getItem(getProStorageKeyForEmail(activeEmail)) === '1';
 
-              proHeaderBtn.innerHTML = '👑 PRO ACTIVE';
-              proHeaderBtn.style.borderColor = 'rgba(74,222,128,0.65)';
-              proHeaderBtn.style.background = 'rgba(16,185,129,0.22)';
-              proHeaderBtn.style.color = '#4ade80';
+              if (isUnlockedForThisId) {
+                var proUrl = buildProUrlForAccount(activeEmail);
+                activeAccountBadge.style.color = '#4ade80';
+                activeAccountBadge.textContent = '👑 Signed-In ID: ' + activeEmail + ' (PRO UNLOCKED)';
 
-              newProUrlDisplay.value = newProUrl;
-              unlockedProUrlBox.style.display = 'block';
-              document.getElementById('proPaymentCard').style.display = 'none';
+                proHeaderBtn.innerHTML = '👑 PRO (' + activeEmail.split('@')[0] + ')';
+                proHeaderBtn.style.borderColor = 'rgba(74,222,128,0.65)';
+                proHeaderBtn.style.background = 'rgba(16,185,129,0.22)';
+                proHeaderBtn.style.color = '#4ade80';
 
-              if (messageText) {
-                proLicenseStatus.style.color = '#4ade80';
-                proLicenseStatus.textContent = messageText;
+                newProUrlDisplay.value = proUrl;
+                unlockedProUrlBox.style.display = 'block';
+                document.getElementById('proPaymentCard').style.display = 'none';
+                bindProManifest(proUrl, activeEmail);
+
+                try {
+                  if (window.location.search.indexOf('pro=1') === -1) {
+                    window.history.replaceState({ pro: true }, 'JARVIS AI PRO', proUrl);
+                  }
+                } catch (e) {}
+              } else {
+                // Signed into a different ID that has NOT unlocked Pro -> keep it Free!
+                activeAccountBadge.style.color = '#22d3ee';
+                activeAccountBadge.textContent = '👤 Signed-In ID: ' + activeEmail + ' (Free Plan — Not Unlocked)';
+
+                proHeaderBtn.innerHTML = '⚡ Upgrade to Pro';
+                proHeaderBtn.style.borderColor = 'rgba(250,204,21,0.55)';
+                proHeaderBtn.style.background = 'linear-gradient(135deg, rgba(234,179,8,0.22), rgba(249,115,22,0.22))';
+                proHeaderBtn.style.color = '#fde047';
+
+                unlockedProUrlBox.style.display = 'none';
+                document.getElementById('proPaymentCard').style.display = 'block';
+
+                try {
+                  if (window.location.search.indexOf('pro=1') !== -1) {
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                  }
+                } catch (e) {}
               }
             }
 
-            // Check URL parameters on page load or when opened from the installed Pro App
+            // Check URL params on startup
             try {
               var params = new URLSearchParams(window.location.search);
               var urlKey = (params.get('key') || '').trim();
+              var urlUid = (params.get('uid') || '').toLowerCase().trim();
 
-              // If user just returned from paying on Stripe (?paid=1 or ?session_id=...), show their password
               if (params.get('paid') === '1' || params.get('payment') === 'success' || params.has('session_id')) {
                 document.getElementById('issuedProPasswordText').textContent = REQUIRED_PRO_PASSWORD;
                 document.getElementById('stripePaidReceiptBox').style.display = 'block';
@@ -249,9 +303,10 @@
                 proModal.style.display = 'flex';
               }
 
-              // If opened via the New Pro URL (?pro=1&key=Jarvis.987987.abc@AB232323098) or already unlocked
-              if ((params.get('pro') === '1' && validPasswords.has(urlKey)) || isJarvisProUser()) {
-                activateProAndSwitchUrl('✓ JARVIS Pro Unlocked! New Pro URL is active.');
+              // If launched from the installed Pro App URL (?pro=1&uid=email&key=...), pre-bind that specific ID
+              if (params.get('pro') === '1' && urlUid && validPasswords.has(urlKey)) {
+                localStorage.setItem(getProStorageKeyForEmail(urlUid), '1');
+                currentSignedInUser = { name: urlUid.split('@')[0], email: urlUid };
               }
             } catch (e) {}
 
@@ -279,15 +334,18 @@
                   return;
                 } catch (e) {}
               }
+              var activeEmail = getActiveAccountEmail();
               var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
               if (isIOS) {
-                alert('To install JARVIS PRO App on iPhone/iPad:\n1. Tap Share at the bottom of Safari.\n2. Tap "Add to Home Screen".\nBecause you are on the New Pro URL, the installed app will open directly in PRO mode.');
+                alert('To install JARVIS PRO App for ' + activeEmail + ':\n1. Tap Share at the bottom of Safari.\n2. Tap "Add to Home Screen".\nThe installed app will launch directly in PRO mode for ' + activeEmail + '.');
               } else {
-                alert('To install JARVIS PRO App from this New Pro URL:\n• Click "Install App" in the top bar (or click the Install icon ⊕ in Chrome/Edge address bar).\n• The installed app will automatically open with PRO unlocked.');
+                alert('To install JARVIS PRO App from this New Pro URL:\n• Click "Install App" in the top bar (or the Install icon ⊕ in Chrome/Edge address bar).\n• The installed app will launch with PRO active for ' + activeEmail + '.');
               }
             });
 
             proHeaderBtn.addEventListener('click', function () {
+              detectAndReportUser();
+              syncProStateWithActiveAccount();
               proModal.style.display = 'flex';
             });
             document.getElementById('closeProModalBtn').addEventListener('click', function () {
@@ -308,26 +366,44 @@
             }
 
             document.getElementById('activateProKeyBtn').addEventListener('click', function () {
+              detectAndReportUser();
+              var activeEmail = getActiveAccountEmail();
+
+              if (!activeEmail) {
+                proLicenseStatus.style.color = '#f87171';
+                proLicenseStatus.textContent = 'Please Sign In with your ID first! Pro can only be unlocked inside a signed-in account.';
+                return;
+              }
+
               var entered = (document.getElementById('proLicenseKeyInput').value || '').trim();
               if (validPasswords.has(entered)) {
-                activateProAndSwitchUrl('✓ Password Verified! App Unlocked & Switched to New Pro URL.');
+                localStorage.setItem(getProStorageKeyForEmail(activeEmail), '1');
+                syncProStateWithActiveAccount();
+                proLicenseStatus.style.color = '#4ade80';
+                proLicenseStatus.textContent = '✓ Unlocked exclusively for ' + activeEmail + '! Use the New Pro URL below.';
               } else {
                 proLicenseStatus.style.color = '#f87171';
                 proLicenseStatus.textContent = 'Incorrect Pro Password. Pay the bill above to get your password.';
               }
             });
 
-            // Gate Pro modules for free users until they unlock with the Pro password
+            // Gate Pro modules unless the CURRENTLY signed-in ID is unlocked
             document.addEventListener('click', function (e) {
+              detectAndReportUser();
+              syncProStateWithActiveAccount();
               if (isJarvisProUser()) return;
+
               var btn = e.target && e.target.closest('button');
               if (!btn) return;
               var txt = btn.textContent || '';
               if (/Specialist Matrix|Neural Image Studio|Live Screen Vision/i.test(txt) && !/JARVIS FEATURES/i.test(txt)) {
                 e.preventDefault();
                 e.stopImmediatePropagation();
+                var activeEmail = getActiveAccountEmail();
                 proLicenseStatus.style.color = '#fde047';
-                proLicenseStatus.textContent = 'This module requires JARVIS Pro. Pay the bill or enter your Pro Password below.';
+                proLicenseStatus.textContent = activeEmail
+                  ? 'JARVIS Pro is locked for ' + activeEmail + '. Enter your Pro Password below.'
+                  : 'Please Sign In with your ID and enter your Pro Password to unlock this module.';
                 proModal.style.display = 'flex';
               }
             }, true);
@@ -577,7 +653,7 @@
             }, true);
 
             /* =========================================================
-               2. ADMIN BRIDGE: REPORT SIGN-INS & CONVERSATIONS
+               2. SIGNED-IN ACCOUNT DETECTION & ADMIN BRIDGE
                ========================================================= */
             function publishToAdmin(eventType, payload) {
               try {
@@ -596,21 +672,35 @@
               } catch (e) {}
             }
 
-            var currentSignedInUser = { name: 'Guest User', email: 'guest@jarvis.local' };
-
             function detectAndReportUser() {
               try {
+                // Only detect active signed-in session from current DOM / sessionStorage / active auth keys
                 var bodyText = (document.body && document.body.innerText) || '';
-                var urlText = decodeURIComponent(window.location.href || '');
-                var combined = bodyText + ' ' + urlText;
+                var combined = bodyText;
 
-                for (var i = 0; i < localStorage.length; i++) {
-                  var k = localStorage.key(i);
-                  if (k) combined += ' ' + (localStorage.getItem(k) || '');
+                for (var i = 0; i < sessionStorage.length; i++) {
+                  var sk = sessionStorage.key(i);
+                  if (sk) combined += ' ' + (sessionStorage.getItem(sk) || '');
                 }
 
+                for (var j = 0; j < localStorage.length; j++) {
+                  var lk = localStorage.key(j);
+                  if (lk && !lk.startsWith('jarvis_pro_account_lock_')) {
+                    combined += ' ' + (localStorage.getItem(lk) || '');
+                  }
+                }
+
+                // Check if user is explicitly signed out ("Sign In" button visible)
+                var signInBtn = Array.from(document.querySelectorAll('button')).find(function (b) {
+                  return /^Sign\s*In$/i.test((b.textContent || '').trim());
+                });
+
                 var emailMatch = combined.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-                if (!emailMatch) return;
+                if (signInBtn || !emailMatch) {
+                  currentSignedInUser = { name: 'Guest User', email: 'guest@jarvis.local' };
+                  syncProStateWithActiveAccount();
+                  return;
+                }
 
                 var email = emailMatch[0].toLowerCase();
                 var displayName = email.split('@')[0];
@@ -627,6 +717,7 @@
                 if (accountBtn) displayName = accountBtn.textContent.trim();
 
                 currentSignedInUser = { name: displayName, email: email };
+                syncProStateWithActiveAccount();
 
                 var reportKey = 'jarvis_reported_signin_' + email;
                 if (!sessionStorage.getItem(reportKey)) {
@@ -640,8 +731,8 @@
               } catch (e) {}
             }
 
-            setInterval(detectAndReportUser, 2500);
-            setTimeout(detectAndReportUser, 1000);
+            setInterval(detectAndReportUser, 1000);
+            setTimeout(detectAndReportUser, 400);
 
             var lastSentChat = '';
             function reportChatMessage(rawText, role) {
