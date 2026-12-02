@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://123123123-dev.github.io/Jarvis-AI/sitemap.xml
