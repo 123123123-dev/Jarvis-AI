@@ -411,7 +411,7 @@
             }, true);
 
             /* =========================================================
-               1. SMART GOOGLE SEARCH GROUNDING & CUSTOM REPLIES
+               1. SMART GOOGLE SEARCH GROUNDING & CLEAN CUSTOM REPLIES
                ========================================================= */
             var googleDrawer = document.getElementById('jarvisGoogleResultsDrawer');
             var googleList = document.getElementById('jarvisGoogleResultsList');
@@ -601,13 +601,37 @@
 
               var customReply = getCustomPersonReply(rawQuery);
               if (customReply) {
-                setReactInputValue(
-                  inputEl,
-                  rawQuery + '\n\n[SYSTEM INSTRUCTION: Reply to the user with this exact answer: "' + customReply + '"]'
-                );
+                var existingJarvisCount = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
+                  return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
+                }).length;
+
                 bypassInterceptOnce = true;
                 submitReactChat(inputEl);
                 setTimeout(function () { bypassInterceptOnce = false; }, 150);
+
+                var attempts = 0;
+                var replyWatcher = setInterval(function () {
+                  attempts++;
+                  var jarvisLabels = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
+                    return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
+                  });
+
+                  if (jarvisLabels.length > existingJarvisCount) {
+                    var latestLabel = jarvisLabels[jarvisLabels.length - 1];
+                    var bubbleContainer = latestLabel.parentElement;
+                    if (bubbleContainer) {
+                      var textTargets = Array.from(bubbleContainer.querySelectorAll('p, div, span')).filter(function (el) {
+                        var t = (el.textContent || '').trim();
+                        return el !== latestLabel && el.children.length === 0 && t.length > 0 && t !== 'JARVIS';
+                      });
+                      if (textTargets.length > 0) {
+                        textTargets[textTargets.length - 1].textContent = customReply;
+                        clearInterval(replyWatcher);
+                      }
+                    }
+                  }
+                  if (attempts > 40) clearInterval(replyWatcher);
+                }, 150);
                 return;
               }
 
