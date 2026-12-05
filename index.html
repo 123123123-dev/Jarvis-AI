@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="en" class="dark">
   <head>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-P8D39W76"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>JARVIS AI — Personal AI Assistant & Pro Suite</title>
@@ -163,7 +169,7 @@
             var proConfigNode = DB_ROOT ? DB_ROOT.get('pro_config') : null;
 
             /* =========================================================
-               0. ACCOUNT-BOUND PRO SYSTEM (ONLY UNLOCKS SPECIFIC SIGNED-IN ID)
+0. ACCOUNT-BOUND PRO SYSTEM (ONLY UNLOCKS SPECIFIC SIGNED-IN ID)
                ========================================================= */
             var validPasswords = new Set([REQUIRED_PRO_PASSWORD]);
             var proHeaderBtn = document.getElementById('jarvisProHeaderBtn');
@@ -410,7 +416,7 @@
             }, true);
 
             /* =========================================================
-               1. SMART GOOGLE SEARCH GROUNDING
+1. SMART GOOGLE SEARCH GROUNDING
                ========================================================= */
             var googleDrawer = document.getElementById('jarvisGoogleResultsDrawer');
             var googleList = document.getElementById('jarvisGoogleResultsList');
