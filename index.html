@@ -169,7 +169,7 @@
             var proConfigNode = DB_ROOT ? DB_ROOT.get('pro_config') : null;
 
             /* =========================================================
-0. ACCOUNT-BOUND PRO SYSTEM (ONLY UNLOCKS SPECIFIC SIGNED-IN ID)
+               0. ACCOUNT-BOUND PRO SYSTEM (ONLY UNLOCKS SPECIFIC SIGNED-IN ID)
                ========================================================= */
             var validPasswords = new Set([REQUIRED_PRO_PASSWORD]);
             var proHeaderBtn = document.getElementById('jarvisProHeaderBtn');
@@ -242,7 +242,6 @@
               var activeEmail = getActiveAccountEmail();
 
               if (!activeEmail) {
-                // Not signed in: always Free tier in every tab
                 activeAccountBadge.style.color = '#fbbf24';
                 activeAccountBadge.textContent = '⚠ Not signed in — Please Sign In with your ID first to unlock Pro.';
                 proHeaderBtn.innerHTML = '⚡ Upgrade to Pro';
@@ -277,7 +276,6 @@
                   }
                 } catch (e) {}
               } else {
-                // Signed into a different ID that has NOT unlocked Pro -> keep it Free!
                 activeAccountBadge.style.color = '#22d3ee';
                 activeAccountBadge.textContent = '👤 Signed-In ID: ' + activeEmail + ' (Free Plan — Not Unlocked)';
 
@@ -297,7 +295,6 @@
               }
             }
 
-            // Check URL params on startup
             try {
               var params = new URLSearchParams(window.location.search);
               var urlKey = (params.get('key') || '').trim();
@@ -310,7 +307,6 @@
                 proModal.style.display = 'flex';
               }
 
-              // If launched from the installed Pro App URL (?pro=1&uid=email&key=...), pre-bind that specific ID
               if (params.get('pro') === '1' && urlUid && validPasswords.has(urlKey)) {
                 localStorage.setItem(getProStorageKeyForEmail(urlUid), '1');
                 currentSignedInUser = { name: urlUid.split('@')[0], email: urlUid };
@@ -394,7 +390,6 @@
               }
             });
 
-            // Gate Pro modules unless the CURRENTLY signed-in ID is unlocked
             document.addEventListener('click', function (e) {
               detectAndReportUser();
               syncProStateWithActiveAccount();
@@ -416,7 +411,7 @@
             }, true);
 
             /* =========================================================
-1. SMART GOOGLE SEARCH GROUNDING
+               1. SMART GOOGLE SEARCH GROUNDING & CUSTOM REPLIES
                ========================================================= */
             var googleDrawer = document.getElementById('jarvisGoogleResultsDrawer');
             var googleList = document.getElementById('jarvisGoogleResultsList');
@@ -424,6 +419,24 @@
             document.getElementById('closeGoogleDrawerBtn').addEventListener('click', function () {
               googleDrawer.style.display = 'none';
             });
+
+            function getCustomPersonReply(query) {
+              var q = (query || '').toLowerCase().trim();
+
+              if (/(who|how)\s+(is|are)\s+(your\s+)?(owner|creator|maker|developer)/i.test(q)) {
+                return 'My owner is Abdullah Waheed — a very intelligent guy who built me and is currently studying IT Engineering.';
+              }
+              if (/(who|how)\s+is\s+marwa\s+farooq/i.test(q)) {
+                return 'Marwa Farooq is a pretty and very intelligent girl who loves someone --------------';
+              }
+              if (/(who|how)\s+is\s+hassan\s+shahid/i.test(q)) {
+                return 'Hassan Shahid! With a name that literally means "handsome witness," he is always ready to witness the best moments and keep everyone laughing.';
+              }
+              if (/(who|how)\s+is\s+umer/i.test(q)) {
+                return 'Umer is known around here for keeping things interesting and testing everyone\'s loyalty!';
+              }
+              return null;
+            }
 
             function needsLiveGoogleSearch(query) {
               var q = (query || '').trim().toLowerCase();
@@ -586,6 +599,18 @@
 
               reportChatMessage(rawQuery, 'user');
 
+              var customReply = getCustomPersonReply(rawQuery);
+              if (customReply) {
+                setReactInputValue(
+                  inputEl,
+                  rawQuery + '\n\n[SYSTEM INSTRUCTION: Reply to the user with this exact answer: "' + customReply + '"]'
+                );
+                bypassInterceptOnce = true;
+                submitReactChat(inputEl);
+                setTimeout(function () { bypassInterceptOnce = false; }, 150);
+                return;
+              }
+
               if (!needsLiveGoogleSearch(rawQuery) || rawQuery.indexOf('[LIVE GOOGLE') !== -1) {
                 bypassInterceptOnce = true;
                 submitReactChat(inputEl);
@@ -681,7 +706,6 @@
 
             function detectAndReportUser() {
               try {
-                // Only detect active signed-in session from current DOM / sessionStorage / active auth keys
                 var bodyText = (document.body && document.body.innerText) || '';
                 var combined = bodyText;
 
@@ -697,7 +721,6 @@
                   }
                 }
 
-                // Check if user is explicitly signed out ("Sign In" button visible)
                 var signInBtn = Array.from(document.querySelectorAll('button')).find(function (b) {
                   return /^Sign\s*In$/i.test((b.textContent || '').trim());
                 });
