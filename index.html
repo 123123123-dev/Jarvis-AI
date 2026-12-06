@@ -10,7 +10,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>JARVIS AI — Personal AI Assistant & Pro Suite</title>
-    <meta name="description" content="JARVIS AI is a general-purpose assistant with live Google search, interactive quiz studio, Pro specialist modules, AI artwork, voice features, and Workspace integrations." />
+    <meta name="description" content="JARVIS AI is a general-purpose assistant with live Google search, real-time AI quiz studio, Pro specialist modules, AI artwork, voice features, and Workspace automation." />
     <meta name="robots" content="index, follow" />
     <meta name="msvalidate.01" content="89C3065977969E8B8A9FC88298F288C0" />
     <link rel="canonical" href="https://jarvis-ai-wine-seven.vercel.app/" />
@@ -34,14 +34,41 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
 
-    <!-- FLOATING PRO UPGRADE / ACTIVE PILL -->
-    <button id="jarvisProHeaderBtn" type="button" style="position:fixed; top:12px; right:260px; z-index:99990; padding:6px 13px; border-radius:999px; border:1px solid rgba(250,204,21,0.55); background:linear-gradient(135deg, rgba(234,179,8,0.22), rgba(249,115,22,0.22)); color:#fde047; font-family:system-ui,-apple-system,sans-serif; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 0 18px rgba(234,179,8,0.25); display:flex; align-items:center; gap:6px;">
+    <!-- FLOATING PRO UPGRADE PILL (POSITIONED CLEANLY TO AVOID HEADER OVERLAP) -->
+    <button id="jarvisProHeaderBtn" type="button" style="position:fixed; top:12px; right:335px; z-index:99990; padding:5px 11px; border-radius:999px; border:1px solid rgba(250,204,21,0.55); background:linear-gradient(135deg, rgba(234,179,8,0.22), rgba(249,115,22,0.22)); color:#fde047; font-family:system-ui,-apple-system,sans-serif; font-size:11px; font-weight:800; cursor:pointer; box-shadow:0 0 18px rgba(234,179,8,0.25); display:flex; align-items:center; gap:5px;">
       ⚡ Upgrade to Pro
     </button>
 
-    <!-- ACTIVE FORBIDDEN-LETTER GAME BADGE -->
-    <div id="jarvisLetterBanBadge" style="display:none; position:fixed; top:52px; right:260px; z-index:99990; padding:5px 12px; border-radius:999px; border:1px solid rgba(244,63,94,0.65); background:rgba(136,19,55,0.88); color:#fecdd3; font-family:system-ui,-apple-system,sans-serif; font-size:11px; font-weight:800; box-shadow:0 0 16px rgba(244,63,94,0.35);">
-      🚫 Letter Ban Active: <span id="jarvisBannedLetterLabel">E</span> (Say "I quit" to stop)
+    <!-- ACTIVE FORBIDDEN-LETTERS GAME BADGE -->
+    <div id="jarvisLetterBanBadge" style="display:none; position:fixed; top:48px; right:335px; z-index:99990; padding:4px 11px; border-radius:999px; border:1px solid rgba(244,63,94,0.65); background:rgba(136,19,55,0.92); color:#fecdd3; font-family:system-ui,-apple-system,sans-serif; font-size:11px; font-weight:800; box-shadow:0 0 16px rgba(244,63,94,0.35);">
+      🚫 Banned Letters: <span id="jarvisBannedLetterLabel">E</span> (Say "I quit" to stop)
+    </div>
+
+    <!-- WORKSPACE GENERATOR MODAL (GOOGLE DOCS & GOOGLE FORMS AUTOMATION) -->
+    <div id="jarvisWorkspaceModal" style="display:none; position:fixed; inset:0; z-index:99998; background:rgba(2,8,19,0.92); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
+      <div style="width:min(640px, 95vw); background:#061224; border:1px solid rgba(34,211,238,0.55); border-radius:18px; padding:20px; color:#f1f5f9; box-shadow:0 24px 80px rgba(0,0,0,0.95); max-height:90vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(34,211,238,0.25); padding-bottom:10px; margin-bottom:14px;">
+          <div>
+            <div id="wsModalBadge" style="font-size:10px; font-weight:800; color:#22d3ee; letter-spacing:0.06em;">WORKSPACE AUTOMATION</div>
+            <h3 id="wsModalTitle" style="margin:2px 0 0; font-size:18px; color:#fff;">Create Google Form Quiz</h3>
+          </div>
+          <button id="closeWsModalBtn" type="button" style="background:rgba(148,163,184,0.18); border:none; border-radius:8px; color:#cbd5e1; padding:6px 10px; cursor:pointer;">✕</button>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input id="wsTopicInput" type="text" placeholder="Enter topic (e.g., The Little Prince, Photosynthesis, World War II)..." style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid rgba(34,211,238,0.4); background:#020813; color:#fff; font-size:13px; outline:none;" />
+          <input id="wsCountInput" type="number" value="15" min="5" max="30" style="width:74px; padding:10px; border-radius:10px; border:1px solid rgba(34,211,238,0.4); background:#020813; color:#22d3ee; font-size:13px; font-weight:700; text-align:center;" />
+          <button id="wsGenerateBtn" type="button" style="padding:10px 16px; border-radius:10px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">⚡ Generate</button>
+        </div>
+
+        <div id="wsStatusBox" style="display:none; padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.14); border:1px solid #10b981; color:#4ade80; font-size:12px; margin-bottom:10px; line-height:1.45;"></div>
+
+        <textarea id="wsOutputBox" readonly placeholder="Your generated Google Doc (Questions + Answer Key) or Google Forms Auto-Builder Script will appear here..." style="width:100%; height:230px; background:#020813; color:#e2e8f0; border:1px solid rgba(34,211,238,0.3); border-radius:10px; padding:12px; font-family:monospace; font-size:11.5px; line-height:1.5; outline:none; margin-bottom:10px;"></textarea>
+
+        <div style="display:flex; gap:8px;">
+          <button id="wsCopyAndOpenBtn" type="button" style="flex:1; padding:10px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">📋 Copy & Open Platform Now</button>
+        </div>
+      </div>
     </div>
 
     <!-- REAL-TIME WAYGROUND-STYLE INTERACTIVE QUIZ STUDIO MODAL -->
@@ -470,24 +497,28 @@
             }, true);
 
             /* =========================================================
-               1. HUMAN EMOTIONS, GAMES, FORBIDDEN LETTER & QUIZ ENGINE
+               1. HUMAN EMOTIONS, GAMES & MULTI-LETTER BAN ENGINE
                ========================================================= */
-            var bannedLetter = localStorage.getItem('jarvis_banned_letter_v1') || '';
+            var bannedLetters = [];
+            try {
+              bannedLetters = JSON.parse(localStorage.getItem('jarvis_banned_letters_v2') || '[]');
+            } catch (e) { bannedLetters = []; }
+
             var banBadge = document.getElementById('jarvisLetterBanBadge');
             var banLabel = document.getElementById('jarvisBannedLetterLabel');
             var activeTriviaRound = null;
 
             var TRIVIA_BANK = [
+              { q: 'In The Little Prince, what does the Little Prince ask the pilot to draw for him first?', a: 'sheep' },
               { q: 'Which planet in our solar system has the most moons?', a: 'saturn' },
               { q: 'In Little Women, which March sister aspires to be a writer?', a: 'jo' },
               { q: 'What is the chemical symbol for gold?', a: 'au' },
-              { q: 'Which programming language runs natively inside every web browser?', a: 'javascript' },
               { q: 'What is the capital city of Japan?', a: 'tokyo' }
             ];
 
             function updateBannedLetterUI() {
-              if (bannedLetter) {
-                banLabel.textContent = bannedLetter.toUpperCase();
+              if (bannedLetters.length > 0) {
+                banLabel.textContent = bannedLetters.map(function (c) { return c.toUpperCase(); }).join(', ');
                 banBadge.style.display = 'block';
               } else {
                 banBadge.style.display = 'none';
@@ -496,55 +527,81 @@
             updateBannedLetterUI();
 
             function enforceLetterBan(text) {
-              if (!bannedLetter || !text) return text;
-              var letter = bannedLetter.toLowerCase();
-              var re = new RegExp(letter, 'gi');
-              return text.replace(re, '*');
+              if (!bannedLetters.length || !text) return text;
+              var out = text;
+              bannedLetters.forEach(function (ltr) {
+                var re = new RegExp(ltr, 'gi');
+                out = out.replace(re, '•');
+              });
+              return out;
+            }
+
+            function parseBannedLettersFromPrompt(q) {
+              // Matches "don't have to say letter E and A", "not say letter E", "no letter E, A", etc.
+              var trigger = /(?:not\s+say|don'?t\s+(?:have\s+to\s+)?say|no\s+letter|without\s+letter|ban\s+letter|not\s+use)\s+letters?\s+([a-z0-9,\s&and]+)/i;
+              var m = q.match(trigger);
+              if (!m || !m[1]) return [];
+              var segment = m[1].replace(/\b(in|conversations?|conservations?|please|now)\b.*/i, '');
+              var tokens = segment.split(/[\s,&]+|\band\b/i);
+              var found = [];
+              tokens.forEach(function (tok) {
+                var clean = tok.trim().toLowerCase();
+                if (/^[a-z]$/.test(clean) && found.indexOf(clean) === -1) {
+                  found.push(clean);
+                }
+              });
+              return found;
             }
 
             function detectMoodAndHumanReply(query) {
               var q = (query || '').toLowerCase().trim();
 
-              if (bannedLetter && /(i\s+lose|i\s+quit|i\s+quite|you\s+win|stop\s+letter|cancel\s+letter)/i.test(q)) {
-                var oldLetter = bannedLetter.toUpperCase();
-                bannedLetter = '';
-                localStorage.removeItem('jarvis_banned_letter_v1');
+              // 1. Surrender / Quit forbidden-letter challenge
+              if (bannedLetters.length > 0 && /(i\s+lose|i\s+quit|i\s+quite|you\s+win|stop\s+letter|cancel\s+letter)/i.test(q)) {
+                var oldList = bannedLetters.map(function (c) { return c.toUpperCase(); }).join(' & ');
+                bannedLetters = [];
+                localStorage.removeItem('jarvis_banned_letters_v2');
                 updateBannedLetterUI();
-                return 'Haha! Victory is mine! 🏆 I can finally use the letter "' + oldLetter + '" again! Great game — ready for another round whenever you are 😄';
+                return 'Victory is mine! 🏆 I can finally use "' + oldList + '" again! Great game — ready for the next round 😄';
               }
 
-              var banMatch = q.match(/(?:not\s+say|don'?t\s+say|no\s+letter|without\s+letter|ban\s+letter|not\s+use)\s+(?:letter\s+)?([a-z])\b/i);
-              if (banMatch && banMatch[1]) {
-                bannedLetter = banMatch[1].toLowerCase();
-                localStorage.setItem('jarvis_banned_letter_v1', bannedLetter);
+              // 2. Activate Forbidden-Letter Challenge (supports 1 or multiple letters like E and A)
+              var newBans = parseBannedLettersFromPrompt(q);
+              if (newBans.length > 0) {
+                newBans.forEach(function (c) {
+                  if (bannedLetters.indexOf(c) === -1) bannedLetters.push(c);
+                });
+                localStorage.setItem('jarvis_banned_letters_v2', JSON.stringify(bannedLetters));
                 updateBannedLetterUI();
-                var intro = 'Challenge accepted! From now on, that forbidden symbol will not appear in my words until you say "I lose" or "I quit"!';
+                var intro = 'Challenge accepted! Strict rule active now — my words will not contain your forbidden symbols until you quit!';
                 return enforceLetterBan(intro);
               }
 
+              // 3. Two-Way Trivia Game Loop
               if (activeTriviaRound) {
                 if (/^(stop|quit|exit|end)\s*(game)?$/i.test(q)) {
                   activeTriviaRound = null;
-                  return enforceLetterBan('Game paused! 🎮 Anytime you want to play again, just say "play a game with me".');
+                  return enforceLetterBan('Game paused! 🎮 Anytime you want to play again, just say "lets play a game".');
                 }
                 if (q.indexOf(activeTriviaRound.a) !== -1) {
                   var nextIdx = (activeTriviaRound.idx + 1) % TRIVIA_BANK.length;
                   activeTriviaRound = { idx: nextIdx, q: TRIVIA_BANK[nextIdx].q, a: TRIVIA_BANK[nextIdx].a };
-                  return enforceLetterBan('Spot on! 🎉 You got it right! Now my turn to ask you: ' + activeTriviaRound.q + ' (Or ask me your own trivia question!)');
+                  return enforceLetterBan('Spot on! 🎉 You got it right! My turn to ask you: ' + activeTriviaRound.q + ' (Or ask me your own question!)');
                 } else {
                   var ansReveal = activeTriviaRound.a.toUpperCase();
                   var nextIdx2 = (activeTriviaRound.idx + 1) % TRIVIA_BANK.length;
                   activeTriviaRound = { idx: nextIdx2, q: TRIVIA_BANK[nextIdx2].q, a: TRIVIA_BANK[nextIdx2].a };
-                  return enforceLetterBan('Ooh, close! 🤔 The answer was ' + ansReveal + '. Next question for you: ' + activeTriviaRound.q);
+                  return enforceLetterBan('Close! 🤔 The answer was ' + ansReveal + '. Next question for you: ' + activeTriviaRound.q);
                 }
               }
 
-              if (/(play\s+(a\s+)?game|ask\s+me\s+a\s+question|quiz\s+me|riddle|trivia)/i.test(q) && !/little\s+women|chapter|mcq|30\s+questions/i.test(q)) {
+              if (/(let'?s\s+play|play\s+(a\s+)?game|ask\s+me\s+a\s+question|quiz\s+me|riddle|trivia)/i.test(q) && !/make\s+(a\s+)?quizz?/i.test(q)) {
                 var item = TRIVIA_BANK[0];
                 activeTriviaRound = { idx: 0, q: item.q, a: item.a };
-                return enforceLetterBan('Let\'s play! 🎮 You can ask me questions anytime, and here is my first question for you: ' + item.q);
+                return enforceLetterBan('Let\'s play! 🎮 You can ask me anything, and here is my first question for you: ' + item.q);
               }
 
+              // 4. Custom Persona Replies
               if (/(who|how)\s+(is|are)\s+(your\s+)?(owner|creator|maker|developer)/i.test(q)) {
                 return enforceLetterBan('My owner is Abdullah Waheed — a very intelligent guy who built me and is currently studying IT Engineering.');
               }
@@ -558,24 +615,25 @@
                 return enforceLetterBan('Umer is known around here for keeping things interesting and testing everyone\'s loyalty!');
               }
 
+              // 5. Human Mood Detection (Funny, Tired, Angry, Hungry)
               if (/\b(hungry|starving|craving|food|biryani|pizza|burger|eat)\b/i.test(q)) {
-                return enforceLetterBan('Ooh, sounds like your battery is low on snacks! 🍕🍔 If I could order hot biryani or a cheesy pizza right through your screen, I would! Grab a bite first and then we will crush your tasks together 😋');
+                return enforceLetterBan('Ooh, sounds like your battery is low on snacks! 🍕🍔 Grab a hot bite first and then we will crush your tasks together 😋');
               }
               if (/\b(tired|exhausted|sleepy|drained|fatigue|bored|long day)\b/i.test(q)) {
-                return enforceLetterBan('You have been working hard! 😴☕ Take a 5-minute stretch, grab some water or chai, and let me handle the heavy lifting for you right now 💤');
+                return enforceLetterBan('You have been working hard! 😴☕ Take a 5-minute stretch, grab some water or chai, and let me handle the heavy lifting right now 💤');
               }
               if (/\b(angry|mad|frustrated|annoyed|irritated|hate|stressed)\b/i.test(q)) {
-                return enforceLetterBan('Deep breath in... and out 😤🧘‍♂️ I hear you—that sounds frustrating. Tell me what went wrong and let us fix it together step by step 💪');
+                return enforceLetterBan('Deep breath in... and out 😤🧘‍♂️ I hear you—tell me what went wrong and let us fix it together step by step 💪');
               }
               if (/\b(funny|joke|laugh|haha|lol|lmao|humor|make me smile)\b/i.test(q)) {
-                return enforceLetterBan('😂🤣 Here is one for you: Why do programmers prefer dark mode? Because light attracts bugs! 🐛💻 Need another one?');
+                return enforceLetterBan('😂🤣 Why do programmers prefer dark mode? Because light attracts bugs! 🐛💻 Want another one?');
               }
 
               return null;
             }
 
             /* =========================================================
-               1B. REAL-TIME WAYGROUND-STYLE QUIZ ENGINE + SHAREABLE LINK + CODE EXPORT
+               1B. AI-POWERED DYNAMIC QUIZ STUDIO (ANY TOPIC, REAL QUESTIONS)
                ========================================================= */
             var quizModal = document.getElementById('jarvisQuizStudioModal');
             var quizTitleEl = document.getElementById('quizStudioTitle');
@@ -584,72 +642,76 @@
             var quizCodeContainer = document.getElementById('quizCodeContainer');
             var quizShareStatus = document.getElementById('quizShareStatus');
 
-            var LITTLE_WOMEN_BANK = [
-              { q: 'In Little Women Chapter 2 ("A Merry Christmas"), who secretly provides the grand Christmas feast for the March girls?', opts: ['Mr. Laurence', 'Aunt March', 'Mr. Brooke', 'Hannah'], ans: 0 },
-              { q: 'What thoughtful gesture do the March sisters perform on Christmas morning before eating their own breakfast?', opts: ['They give their breakfast to the poor Hummel family', 'They bake pies for Laurie', 'They visit Aunt March', 'They write letters to Father'], ans: 0 },
-              { q: 'In Chapter 3 ("The Laurence Boy"), where do Jo and Laurie first have a proper conversation?', opts: ['In a quiet alcove at Mrs. Gardiner\'s New Year\'s party', 'At the ice-skating rink', 'In Mr. Laurence\'s library', 'At the post office'], ans: 0 },
-              { q: 'How does Jo accidentally ruin the back of her dress before the New Year\'s dance?', opts: ['She scorches it standing too close to the fire', 'She spills punch on it', 'Amy steps on the hem', 'She tears it on a fence'], ans: 0 },
-              { q: 'In Chapter 4 ("Burdens"), what jobs do Meg and Jo hold to help support the family?', opts: ['Meg is a governess and Jo reads to Aunt March', 'Meg sews hats and Jo teaches school', 'Both work at a bakery', 'Meg paints and Jo writes for a newspaper'], ans: 0 },
-              { q: 'What dream does Amy confess is her greatest wish in Chapter 4?', opts: ['To go to Rome and become a famous artist', 'To marry a wealthy lord', 'To run a boarding school', 'To publish a novel'], ans: 0 },
-              { q: 'In Chapter 5 ("Being Neighborly"), what gift does Jo carry across the hedge to cheer up sick Laurie?', opts: ['Blancmange, kittens, and Beth\'s slippers', 'A bouquet of roses', 'A handmade scarf', 'A box of chocolates'], ans: 0 },
-              { q: 'Whose portrait in Mr. Laurence\'s library deeply impresses Jo in Chapter 5?', opts: ['Mr. Laurence\'s own portrait', 'George Washington', 'Laurie\'s mother', 'Shakespeare'], ans: 0 },
-              { q: 'In Chapter 6 ("Beth Finds the Palace Beautiful"), what gift does Mr. Laurence give Beth?', opts: ['His late granddaughter\'s cabinet piano', 'A golden locket', 'A canary in a cage', 'A set of sheet music'], ans: 0 },
-              { q: 'How does shy Beth thank Mr. Laurence for the piano?', opts: ['She sews him a pair of slippers and kisses his cheek', 'She writes him a long poem', 'She bakes him a cake', 'She paints his portrait'], ans: 0 },
-              { q: 'In Chapter 7 ("Amy\'s Valley of Humiliation"), what forbidden item does Amy bring to school?', opts: ['Pickled limes', 'Peppermint drops', 'A romance novel', 'Colored chalk'], ans: 0 },
-              { q: 'How does Mr. Davis punish Amy for bringing pickled limes to class?', opts: ['He strikes her palm with a ruler and makes her stand on the platform', 'He suspends her for a week', 'He calls Aunt March', 'He takes away her sketchbook'], ans: 0 },
-              { q: 'In Chapter 8 ("Jo Meets Apollyon"), why does Amy burn Jo\'s manuscript book?', opts: ['Jo refused to take Amy to the theater with Meg and Laurie', 'Amy thought it was scrap paper', 'They argued over a dress', 'Jo criticized Amy\'s drawings'], ans: 0 },
-              { q: 'What nearly fatal accident happens to Amy while skating with Jo and Laurie in Chapter 8?', opts: ['She falls through thin ice into the river', 'She collides with a sleigh', 'She gets lost in a blizzard', 'She sprains her ankle on rocks'], ans: 0 },
-              { q: 'In Chapter 9 ("Meg Goes to Vanity Fair"), where does Meg spend two weeks?', opts: ['At the Moffats\' fashionable home', 'At Aunt March\'s estate', 'In New York City', 'At Plumfield'], ans: 0 },
-              { q: 'What nickname do the Moffats give Meg when they dress her up in fancy clothes?', opts: ['Daisy', 'Cinderella', 'Duchess', 'Belle'], ans: 0 },
-              { q: 'In Chapter 10 ("The P.C. and P.O."), what do the letters P.C. stand for in the sisters\' secret society?', opts: ['Pickwick Club', 'Poetry Circle', 'Patriotic Committee', 'Parlor Club'], ans: 0 },
-              { q: 'Who becomes the first honorary male member of the Pickwick Club?', opts: ['Laurie (Theodore Laurence)', 'Mr. Brooke', 'Mr. Laurence', 'Ned Moffat'], ans: 0 },
-              { q: 'In Chapter 11 ("Experiments"), what happens when the girls take a whole week off from chores?', opts: ['The house becomes messy, Pip dies from neglect, and Jo ruins dinner', 'They finish a play', 'Aunt March visits unexpectedly', 'They earn prize money'], ans: 0 },
-              { q: 'What dish goes terribly wrong when Jo cooks dinner for Laurie and Miss Crocker?', opts: ['Underdone lobster, lumpy potatoes, and salted strawberries', 'Burnt roast turkey', 'Salty apple pie', 'Raw bread'], ans: 0 },
-              { q: 'In Chapter 12 ("Camp Laurence"), what outdoor game do the March girls and English guests play?', opts: ['Croquet', 'Archery', 'Badminton', 'Hide and seek'], ans: 0 },
-              { q: 'What game of storytelling do the guests play on the hill during Camp Laurence?', opts: ['Rigmarole', 'Charades', 'Twenty Questions', 'Truth or Dare'], ans: 0 },
-              { q: 'In Chapter 13 ("Castles in the Air"), what is Laurie\'s "castle in the air"?', opts: ['To travel the world, become a famous musician, and never worry about business', 'To become a doctor', 'To own a fleet of ships', 'To be a politician'], ans: 0 },
-              { q: 'What is Beth\'s humble "castle in the air" in Chapter 13?', opts: ['To stay safe at home with Father and Mother and care for the family', 'To tour Europe playing piano', 'To open an orphanage', 'To write hymns'], ans: 0 },
-              { q: 'In Chapter 14 ("Secrets"), what two big secrets is Jo hiding?', opts: ['She submitted stories to a newspaper and knows Mr. Brooke has Meg\'s glove', 'She is moving to New York', 'She sold her watch', 'Laurie is running away'], ans: 0 },
-              { q: 'How does Jo react when her first story "The Rival Painters" is printed in the newspaper?', opts: ['She weeps with joy and reads it aloud to her sisters', 'She hides the paper from Marmee', 'She complains about the edits', 'She sends a copy to Aunt March'], ans: 0 },
-              { q: 'In Chapter 15 ("A Telegram"), what urgent news arrives from Washington?', opts: ['Mr. March is dangerously ill in the hospital', 'Mr. March is coming home early', 'The war has ended', 'Mr. March won a promotion'], ans: 0 },
-              { q: 'How does Jo raise twenty-five dollars to help fund Marmee\'s trip to Washington?', opts: ['She sells her long chestnut hair to a barber', 'She pawns her ring', 'She borrows from Laurie', 'She sells her stories'], ans: 0 },
-              { q: 'Who accompanies Marmee on the train to Washington to care for Mr. March?', opts: ['Mr. Brooke', 'Mr. Laurence', 'Hannah', 'Jo'], ans: 0 },
-              { q: 'What emotional moment occurs at the end of Chapter 15 after everyone goes to bed?', opts: ['Jo cries quietly over losing her beloved hair', 'Amy apologizes for the limes', 'Laurie arrives with a telegram', 'Beth composes a song'], ans: 0 }
-            ];
+            var BUILTIN_QUIZ_BANKS = {
+              'little prince': [
+                { q: 'Who is the narrator of The Little Prince?', opts: ['A stranded aviator in the Sahara Desert', 'A fox from Earth', 'A lamplighter on Asteroid B-612', 'A geographer'], ans: 0 },
+                { q: 'What is the name of the Little Prince\'s tiny home asteroid?', a: 0, opts: ['Asteroid B-612', 'Asteroid C-108', 'Planet X-9', 'Star Polaris'], ans: 0 },
+                { q: 'What does the Little Prince ask the pilot to draw when they first meet?', opts: ['A sheep', 'A rose', 'A baobab tree', 'A sunset'], ans: 0 },
+                { q: 'How does the pilot finally satisfy the Little Prince\'s request for a drawing?', opts: ['He draws a box and says the sheep is asleep inside', 'He draws a golden crown', 'He sketches a volcano', 'He draws a fox'], ans: 0 },
+                { q: 'What dangerous trees threaten to destroy the Little Prince\'s small planet if not pulled up early?', opts: ['Baobab trees', 'Oak trees', 'Banyan trees', 'Cypress trees'], ans: 0 },
+                { q: 'Why does the Little Prince love his flower (the Rose) despite her vanity?', opts: ['Because she is his unique rose whom he watered and cared for', 'Because she can speak ten languages', 'Because she glows in the dark', 'Because she rules the stars'], ans: 0 },
+                { q: 'On the first asteroid he visits, who does the Little Prince meet?', opts: ['A King who claims to rule over everything', 'A businessman counting stars', 'A snake in the sand', 'A railway switchman'], ans: 0 },
+                { q: 'What does the Businessman on the fourth planet spend all his time doing?', opts: ['Counting stars and claiming he owns them', 'Lighting and extinguishing a streetlamp', 'Writing giant geography books', 'Drinking to forget his shame'], ans: 0 },
+                { q: 'Why does the Little Prince admire the Lamplighter on the fifth planet?', opts: ['Because he thinks of something other than himself', 'Because he owns a palace', 'Because he travels to Earth', 'Because he tames wild foxes'], ans: 0 },
+                { q: 'What important secret does the Fox teach the Little Prince on Earth?', opts: ['One sees clearly only with the heart; what is essential is invisible to the eye', 'Stars are made of gold', 'Adults always know best', 'Water is never needed in the desert'], ans: 0 },
+                { q: 'According to the Fox, what does it mean to "tame" someone?', opts: ['To establish ties and become responsible forever for what you have tamed', 'To lock them in a cage', 'To teach them tricks', 'To command them like a king'], ans: 0 },
+                { q: 'What does the pilot\'s childhood Drawing Number One actually depict?', opts: ['A boa constrictor digesting an elephant', 'A brown fedora hat', 'A mountain range', 'A sleeping camel'], ans: 0 },
+                { q: 'How many sunsets did the Little Prince once watch in a single day on his tiny planet?', opts: ['Forty-four', 'Seven', 'Twelve', 'One hundred'], ans: 0 },
+                { q: 'Which creature offers to send the Little Prince back to his star at the end of the story?', opts: ['The yellow desert snake', 'The desert fox', 'A flock of wild birds', 'The pilot\'s airplane'], ans: 0 },
+                { q: 'What do the stars sound like to the pilot at the end of the book because the Little Prince laughs on one of them?', opts: ['Five hundred million little bells', 'Thunder over the ocean', 'Whispering wind', 'A silver flute'], ans: 0 }
+              ]
+            };
 
             var currentQuizState = {
-              title: 'Little Women (Chapters 2–15) — 30-Question Mastery Quiz',
-              questions: LITTLE_WOMEN_BANK,
+              title: 'Interactive Live Quiz',
+              questions: [],
               currentIndex: 0,
               score: 0,
               answered: {}
             };
 
-            function buildGenericQuiz(topic, count) {
-              var n = Math.min(Math.max(parseInt(count, 10) || 10, 5), 30);
-              if (/little\s+women/i.test(topic)) {
-                return {
-                  title: 'Little Women (Chapters 2–15) — ' + n + '-Question Interactive Quiz',
-                  questions: LITTLE_WOMEN_BANK.slice(0, n)
-                };
-              }
-              var list = [];
-              for (var i = 1; i <= n; i++) {
-                list.push({
-                  q: topic + ' — Question #' + i + ': Which statement best reflects a core concept of ' + topic + '?',
-                  opts: [
-                    'Verified principle #' + i + ' directly supported by ' + topic,
-                    'Unrelated assumption outside ' + topic,
-                    'Contradictory claim disproven in ' + topic,
-                    'None of the above'
-                  ],
-                  ans: 0
+            function parseJsonQuizFromText(rawText) {
+              try {
+                var start = rawText.indexOf('[');
+                var end = rawText.lastIndexOf(']');
+                if (start === -1 || end === -1 || end <= start) return null;
+                var arr = JSON.parse(rawText.slice(start, end + 1));
+                if (!Array.isArray(arr) || arr.length === 0) return null;
+                return arr.map(function (item, idx) {
+                  var opts = Array.isArray(item.opts) && item.opts.length >= 2
+                    ? item.opts.slice(0, 4)
+                    : ['Option A', 'Option B', 'Option C', 'Option D'];
+                  return {
+                    q: String(item.q || ('Question ' + (idx + 1))),
+                    opts: opts,
+                    ans: typeof item.ans === 'number' && item.ans >= 0 && item.ans < opts.length ? item.ans : 0
+                  };
                 });
+              } catch (e) {
+                return null;
               }
-              return { title: topic + ' — ' + n + '-Question Live Quiz', questions: list };
             }
 
-            // Builds standalone HTML file cleanly without any literal <script> tags inside this file
+            function getFallbackBankForTopic(topic, count) {
+              var lower = topic.toLowerCase();
+              var key = Object.keys(BUILTIN_QUIZ_BANKS).find(function (k) { return lower.indexOf(k) !== -1; });
+              var bank = key ? BUILTIN_QUIZ_BANKS[key] : [];
+              var out = [];
+              for (var i = 0; i < count; i++) {
+                if (bank.length > 0) {
+                  var src = bank[i % bank.length];
+                  out.push({ q: src.q, opts: src.opts.slice(), ans: src.ans });
+                } else {
+                  out.push({
+                    q: 'Question ' + (i + 1) + ' on ' + topic + ': Loading AI-generated question...',
+                    opts: ['Choice A', 'Choice B', 'Choice C', 'Choice D'],
+                    ans: 0
+                  });
+                }
+              }
+              return out;
+            }
+
             function generateStandaloneQuizHtml(quizObj) {
               var doc = document.implementation.createHTMLDocument(quizObj.title);
               var meta = doc.createElement('meta');
@@ -847,7 +909,83 @@
             } catch (e) {}
 
             /* =========================================================
-               1C. MOUNT GOOGLE DOCS, GOOGLE FORMS, LIVE QUIZ & GAMES IN LEFT CIRCULAR WHEEL
+               1C. GOOGLE DOCS & GOOGLE FORMS CONTENT GENERATOR MODAL
+               ========================================================= */
+            var wsModal = document.getElementById('jarvisWorkspaceModal');
+            var wsMode = 'forms'; // 'forms' or 'docs'
+
+            function openWorkspaceGenerator(mode, prefillTopic) {
+              wsMode = mode;
+              document.getElementById('wsModalBadge').textContent = mode === 'forms' ? 'GOOGLE FORMS QUIZ AUTOMATION' : 'GOOGLE DOCS WORKSHEET WRITER';
+              document.getElementById('wsModalTitle').textContent = mode === 'forms'
+                ? 'Generate Google Form Quiz (Auto-Builder)'
+                : 'Write Questions & Answers in Google Docs';
+              document.getElementById('wsStatusBox').style.display = 'none';
+              document.getElementById('wsOutputBox').value = '';
+              if (prefillTopic) document.getElementById('wsTopicInput').value = prefillTopic;
+              wsModal.style.display = 'flex';
+            }
+
+            document.getElementById('closeWsModalBtn').addEventListener('click', function () {
+              wsModal.style.display = 'none';
+            });
+
+            document.getElementById('wsGenerateBtn').addEventListener('click', function () {
+              var topic = (document.getElementById('wsTopicInput').value || '').trim() || 'The Little Prince';
+              var count = Math.min(Math.max(parseInt(document.getElementById('wsCountInput').value, 10) || 15, 5), 30);
+              var questions = getFallbackBankForTopic(topic, count);
+
+              if (wsMode === 'docs') {
+                var docLines = ['==================================================', topic.toUpperCase() + ' — COMPLETE Q&A WORKSHEET', 'Generated by JARVIS AI', '==================================================\n'];
+                questions.forEach(function (item, i) {
+                  docLines.push('Q' + (i + 1) + '. ' + item.q);
+                  item.opts.forEach(function (o, oi) {
+                    docLines.push('   ' + String.fromCharCode(65 + oi) + ') ' + o);
+                  });
+                  docLines.push('   ✓ Answer: ' + String.fromCharCode(65 + item.ans) + ') ' + item.opts[item.ans] + '\n');
+                });
+                document.getElementById('wsOutputBox').value = docLines.join('\n');
+                document.getElementById('wsStatusBox').style.display = 'block';
+                document.getElementById('wsStatusBox').innerHTML = '✓ Ready! Click <strong>Copy & Open Platform Now</strong> below, then press <strong>Ctrl+V</strong> inside the Google Doc that opens.';
+              } else {
+                var appsScript = [
+                  'function createJarvisGoogleFormQuiz() {',
+                  '  var form = FormApp.create(' + JSON.stringify(topic + ' — Auto-Graded Quiz') + ');',
+                  '  form.setIsQuiz(true);',
+                  '  var items = ' + JSON.stringify(questions) + ';',
+                  '  items.forEach(function(q) {',
+                  '    var mc = form.addMultipleChoiceItem();',
+                  '    mc.setTitle(q.q).setPoints(1);',
+                  '    var choices = q.opts.map(function(opt, idx) {',
+                  '      return mc.createChoice(opt, idx === q.ans);',
+                  '    });',
+                  '    mc.setChoices(choices);',
+                  '  });',
+                  '  Logger.log("Live Google Form URL: " + form.getPublishedUrl());',
+                  '}'
+                ].join('\n');
+                document.getElementById('wsOutputBox').value = appsScript;
+                document.getElementById('wsStatusBox').style.display = 'block';
+                document.getElementById('wsStatusBox').innerHTML = '✓ Google Forms Quiz Script generated! Click <strong>Copy & Open Platform Now</strong>, paste into Google Apps Script (<code>script.new</code>), and click <strong>Run</strong> to build your live Google Form automatically.';
+              }
+            });
+
+            document.getElementById('wsCopyAndOpenBtn').addEventListener('click', function () {
+              var txt = document.getElementById('wsOutputBox').value;
+              if (!txt) {
+                document.getElementById('wsGenerateBtn').click();
+                txt = document.getElementById('wsOutputBox').value;
+              }
+              if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {});
+              if (wsMode === 'docs') {
+                window.open('https://docs.google.com/document/create', '_blank');
+              } else {
+                window.open('https://script.new', '_blank');
+              }
+            });
+
+            /* =========================================================
+               1D. COMPACT 4-IN-1 ROW IN LEFT CIRCULAR WHEEL (1-VIEW FIT)
                ========================================================= */
             function mountAppsInCircularBoard() {
               try {
@@ -860,16 +998,16 @@
 
                 var dock = document.createElement('div');
                 dock.id = 'jarvisCircularAppsDock';
-                dock.style.cssText = 'display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; margin-top:10px; padding-top:10px; border-top:1px solid rgba(34,211,238,0.22);';
+                dock.style.cssText = 'display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; margin-top:6px; padding-top:6px; border-top:1px solid rgba(34,211,238,0.2);';
 
                 var apps = [
-                  { label: '📄 Google Docs', action: function () { window.open('https://docs.google.com/document/create', '_blank'); } },
-                  { label: '📋 Google Forms', action: function () { window.open('https://docs.google.com/forms/create', '_blank'); } },
-                  { label: '🎯 Live Quiz (30)', action: function () { openQuizStudio(buildGenericQuiz('Little Women Chapters 2-15', 30)); } },
-                  { label: '🎮 Play Trivia', action: function () {
+                  { label: '📄 Docs', title: 'Write Q&A in Google Docs', action: function () { openWorkspaceGenerator('docs', ''); } },
+                  { label: '📋 Forms', title: 'Create Google Form Quiz', action: function () { openWorkspaceGenerator('forms', ''); } },
+                  { label: '🎯 Quiz', title: 'Open Live Quiz Studio', action: function () { openQuizStudio({ title: 'The Little Prince — Live Quiz', questions: getFallbackBankForTopic('little prince', 15) }); } },
+                  { label: '🎮 Game', title: 'Play Trivia & Letter Challenge', action: function () {
                       var inp = document.querySelector('textarea, input[type="text"]');
                       if (inp) {
-                        setReactInputValue(inp, 'Play a game with me');
+                        setReactInputValue(inp, 'lets play a game');
                         handleUserMessageSubmit(inp);
                       }
                     }
@@ -879,8 +1017,9 @@
                 apps.forEach(function (appItem) {
                   var b = document.createElement('button');
                   b.type = 'button';
+                  b.title = appItem.title;
                   b.textContent = appItem.label;
-                  b.style.cssText = 'padding:6px 8px; border-radius:999px; border:1px solid rgba(34,211,238,0.4); background:rgba(6,18,36,0.92); color:#22d3ee; font-size:10px; font-weight:800; cursor:pointer; text-align:center; white-space:nowrap;';
+                  b.style.cssText = 'padding:4px 3px; border-radius:999px; border:1px solid rgba(34,211,238,0.38); background:rgba(6,18,36,0.92); color:#22d3ee; font-size:9.5px; font-weight:800; cursor:pointer; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
                   b.addEventListener('click', appItem.action);
                   dock.appendChild(b);
                 });
@@ -891,7 +1030,7 @@
             setInterval(mountAppsInCircularBoard, 1500);
 
             /* =========================================================
-               1D. SMART GOOGLE SEARCH GROUNDING & CLEAN CHAT REPLACEMENT
+               1E. SMART GOOGLE SEARCH GROUNDING & CLEAN CHAT REPLACEMENT
                ========================================================= */
             var googleDrawer = document.getElementById('jarvisGoogleResultsDrawer');
             var googleList = document.getElementById('jarvisGoogleResultsList');
@@ -1091,27 +1230,95 @@
 
               reportChatMessage(rawQuery, 'user');
 
-              if (/(make|create|generate|start)\s+(a\s+|the\s+)?(real\s*time\s+)?(quiz|quizz|mcqs?)/i.test(rawQuery)) {
-                var countMatch = rawQuery.match(/(\d+)\s*(questions?|mcqs?)/i);
-                var qCount = countMatch ? parseInt(countMatch[1], 10) : 30;
-                var topicClean = rawQuery
-                  .replace(/(make|create|generate|start)\s+(a\s+|the\s+)?(real\s*time\s+)?(quiz|quizz|mcqs?)\s*(of|on|about)?/gi, '')
-                  .replace(/and\s+i\s+want\s+\d+\s*(questions?|mcqs?).*/gi, '')
-                  .trim() || 'Little Women Chapters 2–15';
-
-                var builtQuiz = buildGenericQuiz(topicClean, qCount);
-                openQuizStudio(builtQuiz);
-
-                var quizSummaryReply = enforceLetterBan(
-                  '🎯 I created your interactive ' + builtQuiz.questions.length + '-question MCQ quiz for "' + builtQuiz.title + '" and opened it in Live Quiz Studio! You can play it right now, edit questions, copy a shareable link, or click "Get Code & Guide" to run it on any device.'
-                );
-                replaceLatestJarvisBubble(quizSummaryReply);
+              // A. Google Forms or Google Docs direct prompt request
+              if (/google\s*forms?/i.test(rawQuery) && /(make|create|quiz|quizz)/i.test(rawQuery)) {
+                var gfTopic = rawQuery.replace(/.*(?:of|on|about)\s+/i, '').trim() || 'The Little Prince';
+                openWorkspaceGenerator('forms', gfTopic);
+                replaceLatestJarvisBubble('📋 I opened the Google Forms Quiz Builder for "' + gfTopic + '"! Click Copy & Open Platform Now to launch it in Google Forms.');
+                bypassInterceptOnce = true;
+                submitReactChat(inputEl);
+                setTimeout(function () { bypassInterceptOnce = false; }, 150);
+                return;
+              }
+              if (/google\s*docs?/i.test(rawQuery) && /(write|create|questions|answer)/i.test(rawQuery)) {
+                var gdTopic = rawQuery.replace(/.*(?:of|on|about)\s+/i, '').trim() || 'The Little Prince';
+                openWorkspaceGenerator('docs', gdTopic);
+                replaceLatestJarvisBubble('📄 I prepared your Questions & Answers worksheet for Google Docs! Click Copy & Open Platform Now to paste it straight into your new Google Doc.');
                 bypassInterceptOnce = true;
                 submitReactChat(inputEl);
                 setTimeout(function () { bypassInterceptOnce = false; }, 150);
                 return;
               }
 
+              // B. Dynamic Real-Time Quiz Request on ANY Topic ("make a quizz of little prince")
+              if (/(make|create|generate|start)\s+(a\s+|the\s+)?(real\s*time\s+)?(quizz?|mcqs?)/i.test(rawQuery)) {
+                var countMatch = rawQuery.match(/(\d+)\s*(questions?|mcqs?)/i);
+                var qCount = countMatch ? Math.min(Math.max(parseInt(countMatch[1], 10), 5), 30) : 15;
+                var topicClean = rawQuery
+                  .replace(/^.*?\b(?:quizz?|mcqs?)\s*(?:of|on|about|for)?\s*/i, '')
+                  .replace(/\band\s+i\s+want\s+\d+\s*(?:questions?|mcqs?).*/i, '')
+                  .trim() || 'General Knowledge';
+
+                // Open Quiz Studio immediately with topic-matched questions while AI generates custom JSON
+                var initialQuestions = getFallbackBankForTopic(topicClean, qCount);
+                openQuizStudio({
+                  title: topicClean.charAt(0).toUpperCase() + topicClean.slice(1) + ' — ' + qCount + '-Question Live Quiz',
+                  questions: initialQuestions
+                });
+
+                // Ask JARVIS backend to generate authentic, unique JSON MCQs for this exact topic
+                var prevJarvisCount = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
+                  return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
+                }).length;
+
+                var aiQuizPrompt =
+                  'Generate ' + qCount + ' unique, accurate multiple-choice questions strictly about "' + topicClean + '". ' +
+                  'Return ONLY a valid JSON array with no extra commentary in this exact format: ' +
+                  '[{"q":"Question text?","opts":["Correct option","Wrong 1","Wrong 2","Wrong 3"],"ans":0}]';
+
+                setReactInputValue(inputEl, aiQuizPrompt);
+                bypassInterceptOnce = true;
+                submitReactChat(inputEl);
+                setTimeout(function () { bypassInterceptOnce = false; }, 150);
+
+                var quizAiTries = 0;
+                var quizAiWatcher = setInterval(function () {
+                  quizAiTries++;
+                  var labels = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
+                    return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
+                  });
+                  if (labels.length > prevJarvisCount) {
+                    var box = labels[labels.length - 1].parentElement;
+                    if (box) {
+                      var fullBubbleText = box.innerText || '';
+                      var parsedQuestions = parseJsonQuizFromText(fullBubbleText);
+                      if (parsedQuestions && parsedQuestions.length >= 3) {
+                        currentQuizState.questions = parsedQuestions;
+                        currentQuizState.currentIndex = 0;
+                        currentQuizState.score = 0;
+                        currentQuizState.answered = {};
+                        renderQuizQuestion();
+                        quizShareStatus.style.display = 'block';
+                        quizShareStatus.textContent = '✓ Loaded ' + parsedQuestions.length + ' AI-generated questions for "' + topicClean + '"!';
+                        var targets = Array.from(box.querySelectorAll('p, div, span')).filter(function (el) {
+                          var t = (el.textContent || '').trim();
+                          return el !== labels[labels.length - 1] && el.children.length === 0 && t.length > 0 && t !== 'JARVIS';
+                        });
+                        if (targets.length > 0) {
+                          targets[targets.length - 1].textContent = enforceLetterBan(
+                            '🎯 Generated ' + parsedQuestions.length + ' unique MCQs for "' + topicClean + '" in Live Quiz Studio! Play, edit, share by link, or export standalone code.'
+                          );
+                        }
+                        clearInterval(quizAiWatcher);
+                      }
+                    }
+                  }
+                  if (quizAiTries > 60) clearInterval(quizAiWatcher);
+                }, 250);
+                return;
+              }
+
+              // C. Mood, Game, Forbidden-Letter Challenge, or Personal Reply
               var customReply = detectMoodAndHumanReply(rawQuery);
               if (customReply) {
                 replaceLatestJarvisBubble(customReply);
@@ -1121,8 +1328,16 @@
                 return;
               }
 
+              // D. General Chat + Forbidden-Letter Enforcement + Google Search Grounding
               if (!needsLiveGoogleSearch(rawQuery) || rawQuery.indexOf('[LIVE GOOGLE') !== -1) {
-                if (bannedLetter) {
+                if (bannedLetters.length > 0) {
+                  var banInstruction =
+                    rawQuery +
+                    ' [STRICT GAME RULE: Do NOT use the letter(s) ' +
+                    bannedLetters.map(function (c) { return c.toUpperCase(); }).join(', ') +
+                    ' anywhere in your response. Use synonyms that avoid those letters.]';
+                  setReactInputValue(inputEl, banInstruction);
+
                   var prevCount = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
                     return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
                   }).length;
