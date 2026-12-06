@@ -34,13 +34,13 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
 
-    <!-- FLOATING PRO UPGRADE PILL (POSITIONED CLEANLY TO AVOID HEADER OVERLAP) -->
-    <button id="jarvisProHeaderBtn" type="button" style="position:fixed; top:12px; right:335px; z-index:99990; padding:5px 11px; border-radius:999px; border:1px solid rgba(250,204,21,0.55); background:linear-gradient(135deg, rgba(234,179,8,0.22), rgba(249,115,22,0.22)); color:#fde047; font-family:system-ui,-apple-system,sans-serif; font-size:11px; font-weight:800; cursor:pointer; box-shadow:0 0 18px rgba(234,179,8,0.25); display:flex; align-items:center; gap:5px;">
+    <!-- FLOATING PRO UPGRADE PILL (POSITIONED IN OPEN HEADER SPACE) -->
+    <button id="jarvisProHeaderBtn" type="button" style="position:fixed; top:12px; right:455px; z-index:99990; padding:5px 11px; border-radius:999px; border:1px solid rgba(250,204,21,0.55); background:linear-gradient(135deg, rgba(234,179,8,0.22), rgba(249,115,22,0.22)); color:#fde047; font-family:system-ui,-apple-system,sans-serif; font-size:11px; font-weight:800; cursor:pointer; box-shadow:0 0 18px rgba(234,179,8,0.25); display:flex; align-items:center; gap:5px;">
       ⚡ Upgrade to Pro
     </button>
 
     <!-- ACTIVE FORBIDDEN-LETTERS GAME BADGE -->
-    <div id="jarvisLetterBanBadge" style="display:none; position:fixed; top:48px; right:335px; z-index:99990; padding:4px 11px; border-radius:999px; border:1px solid rgba(244,63,94,0.65); background:rgba(136,19,55,0.92); color:#fecdd3; font-family:system-ui,-apple-system,sans-serif; font-size:11px; font-weight:800; box-shadow:0 0 16px rgba(244,63,94,0.35);">
+    <div id="jarvisLetterBanBadge" style="display:none; position:fixed; top:48px; right:455px; z-index:99990; padding:4px 11px; border-radius:999px; border:1px solid rgba(244,63,94,0.65); background:rgba(136,19,55,0.92); color:#fecdd3; font-family:system-ui,-apple-system,sans-serif; font-size:11px; font-weight:800; box-shadow:0 0 16px rgba(244,63,94,0.35);">
       🚫 Banned Letters: <span id="jarvisBannedLetterLabel">E</span> (Say "I quit" to stop)
     </div>
 
@@ -497,7 +497,7 @@
             }, true);
 
             /* =========================================================
-               1. HUMAN EMOTIONS, GAMES & MULTI-LETTER BAN ENGINE
+               1. HUMAN EMOTIONS, GAMES & STRICT ZERO-LEAK MULTI-LETTER BAN
                ========================================================= */
             var bannedLetters = [];
             try {
@@ -507,6 +507,7 @@
             var banBadge = document.getElementById('jarvisLetterBanBadge');
             var banLabel = document.getElementById('jarvisBannedLetterLabel');
             var activeTriviaRound = null;
+            var latestForcedReply = '';
 
             var TRIVIA_BANK = [
               { q: 'In The Little Prince, what does the Little Prince ask the pilot to draw for him first?', a: 'sheep' },
@@ -526,9 +527,22 @@
             }
             updateBannedLetterUI();
 
+            // Smart lipogram rewriter + strict character filter so ZERO banned letters ever survive
             function enforceLetterBan(text) {
               if (!bannedLetters.length || !text) return text;
               var out = text;
+
+              // Common smart word substitutions when E or A is banned
+              var hasE = bannedLetters.indexOf('e') !== -1;
+              var hasA = bannedLetters.indexOf('a') !== -1;
+              if (hasE || hasA) {
+                out = out
+                  .replace(/\belephant\b/gi, 'big tusk trunk giant')
+                  .replace(/\bhow are you\b/gi, 'how is your mood')
+                  .replace(/\bi am online and ready\. please rephrase or share a bit more detail so i can help\./gi, 'I got your input! Try prompting with crisp words!')
+                  .replace(/\bi'm operating at peak efficiency, thank you! how can i assist you today\?/gi, 'Doing super good right now! How might I support you?');
+              }
+
               bannedLetters.forEach(function (ltr) {
                 var re = new RegExp(ltr, 'gi');
                 out = out.replace(re, '•');
@@ -536,8 +550,50 @@
               return out;
             }
 
+            // Continuous DOM Observer: guarantees React re-renders can NEVER put banned letters back on screen!
+            function scrubAllJarvisBubblesNow() {
+              try {
+                if (!bannedLetters.length) return;
+                var rootEl = document.getElementById('root');
+                if (!rootEl) return;
+                var labels = Array.from(rootEl.querySelectorAll('div, span')).filter(function (el) {
+                  return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
+                });
+                labels.forEach(function (lbl, idx) {
+                  var container = lbl.parentElement;
+                  if (!container) return;
+                  var targets = Array.from(container.querySelectorAll('p, div, span')).filter(function (el) {
+                    var t = (el.textContent || '').trim();
+                    return el !== lbl && el.children.length === 0 && t.length > 0 && t !== 'JARVIS';
+                  });
+                  if (targets.length > 0) {
+                    var targetNode = targets[targets.length - 1];
+                    if (idx === labels.length - 1 && latestForcedReply) {
+                      var forcedClean = enforceLetterBan(latestForcedReply);
+                      if (targetNode.textContent !== forcedClean) {
+                        targetNode.textContent = forcedClean;
+                      }
+                    } else {
+                      var scrubbed = enforceLetterBan(targetNode.textContent);
+                      if (targetNode.textContent !== scrubbed) {
+                        targetNode.textContent = scrubbed;
+                      }
+                    }
+                  }
+                });
+              } catch (e) {}
+            }
+
+            var domScrubber = new MutationObserver(function () {
+              scrubAllJarvisBubblesNow();
+            });
+            var rootNode = document.getElementById('root');
+            if (rootNode) {
+              domScrubber.observe(rootNode, { childList: true, subtree: true, characterData: true });
+            }
+            setInterval(scrubAllJarvisBubblesNow, 250);
+
             function parseBannedLettersFromPrompt(q) {
-              // Matches "don't have to say letter E and A", "not say letter E", "no letter E, A", etc.
               var trigger = /(?:not\s+say|don'?t\s+(?:have\s+to\s+)?say|no\s+letter|without\s+letter|ban\s+letter|not\s+use)\s+letters?\s+([a-z0-9,\s&and]+)/i;
               var m = q.match(trigger);
               if (!m || !m[1]) return [];
@@ -560,6 +616,7 @@
               if (bannedLetters.length > 0 && /(i\s+lose|i\s+quit|i\s+quite|you\s+win|stop\s+letter|cancel\s+letter)/i.test(q)) {
                 var oldList = bannedLetters.map(function (c) { return c.toUpperCase(); }).join(' & ');
                 bannedLetters = [];
+                latestForcedReply = '';
                 localStorage.removeItem('jarvis_banned_letters_v2');
                 updateBannedLetterUI();
                 return 'Victory is mine! 🏆 I can finally use "' + oldList + '" again! Great game — ready for the next round 😄';
@@ -573,8 +630,7 @@
                 });
                 localStorage.setItem('jarvis_banned_letters_v2', JSON.stringify(bannedLetters));
                 updateBannedLetterUI();
-                var intro = 'Challenge accepted! Strict rule active now — my words will not contain your forbidden symbols until you quit!';
-                return enforceLetterBan(intro);
+                return enforceLetterBan('Challenge on! Strict rule active now — my words will skip your forbidden symbols until you quit!');
               }
 
               // 3. Two-Way Trivia Game Loop
@@ -645,7 +701,7 @@
             var BUILTIN_QUIZ_BANKS = {
               'little prince': [
                 { q: 'Who is the narrator of The Little Prince?', opts: ['A stranded aviator in the Sahara Desert', 'A fox from Earth', 'A lamplighter on Asteroid B-612', 'A geographer'], ans: 0 },
-                { q: 'What is the name of the Little Prince\'s tiny home asteroid?', a: 0, opts: ['Asteroid B-612', 'Asteroid C-108', 'Planet X-9', 'Star Polaris'], ans: 0 },
+                { q: 'What is the name of the Little Prince\'s tiny home asteroid?', opts: ['Asteroid B-612', 'Asteroid C-108', 'Planet X-9', 'Star Polaris'], ans: 0 },
                 { q: 'What does the Little Prince ask the pilot to draw when they first meet?', opts: ['A sheep', 'A rose', 'A baobab tree', 'A sunset'], ans: 0 },
                 { q: 'How does the pilot finally satisfy the Little Prince\'s request for a drawing?', opts: ['He draws a box and says the sheep is asleep inside', 'He draws a golden crown', 'He sketches a volcano', 'He draws a fox'], ans: 0 },
                 { q: 'What dangerous trees threaten to destroy the Little Prince\'s small planet if not pulled up early?', opts: ['Baobab trees', 'Oak trees', 'Banyan trees', 'Cypress trees'], ans: 0 },
@@ -703,7 +759,7 @@
                   out.push({ q: src.q, opts: src.opts.slice(), ans: src.ans });
                 } else {
                   out.push({
-                    q: 'Question ' + (i + 1) + ' on ' + topic + ': Loading AI-generated question...',
+                    q: 'Question ' + (i + 1) + ' on ' + topic + ': Generating AI question...',
                     opts: ['Choice A', 'Choice B', 'Choice C', 'Choice D'],
                     ans: 0
                   });
@@ -912,7 +968,7 @@
                1C. GOOGLE DOCS & GOOGLE FORMS CONTENT GENERATOR MODAL
                ========================================================= */
             var wsModal = document.getElementById('jarvisWorkspaceModal');
-            var wsMode = 'forms'; // 'forms' or 'docs'
+            var wsMode = 'forms';
 
             function openWorkspaceGenerator(mode, prefillTopic) {
               wsMode = mode;
@@ -1191,33 +1247,8 @@
             }
 
             function replaceLatestJarvisBubble(replyText) {
-              var existingJarvisCount = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
-                return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
-              }).length;
-
-              var attempts = 0;
-              var replyWatcher = setInterval(function () {
-                attempts++;
-                var jarvisLabels = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
-                  return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
-                });
-
-                if (jarvisLabels.length > existingJarvisCount) {
-                  var latestLabel = jarvisLabels[jarvisLabels.length - 1];
-                  var bubbleContainer = latestLabel.parentElement;
-                  if (bubbleContainer) {
-                    var textTargets = Array.from(bubbleContainer.querySelectorAll('p, div, span')).filter(function (el) {
-                      var t = (el.textContent || '').trim();
-                      return el !== latestLabel && el.children.length === 0 && t.length > 0 && t !== 'JARVIS';
-                    });
-                    if (textTargets.length > 0) {
-                      textTargets[textTargets.length - 1].textContent = enforceLetterBan(replyText);
-                      clearInterval(replyWatcher);
-                    }
-                  }
-                }
-                if (attempts > 40) clearInterval(replyWatcher);
-              }, 150);
+              latestForcedReply = replyText;
+              scrubAllJarvisBubblesNow();
             }
 
             var isEnriching = false;
@@ -1228,6 +1259,7 @@
               var rawQuery = (inputEl.value || '').trim();
               if (!rawQuery) return;
 
+              latestForcedReply = '';
               reportChatMessage(rawQuery, 'user');
 
               // A. Google Forms or Google Docs direct prompt request
@@ -1250,7 +1282,7 @@
                 return;
               }
 
-              // B. Dynamic Real-Time Quiz Request on ANY Topic ("make a quizz of little prince")
+              // B. Dynamic Real-Time Quiz Request on ANY Topic
               if (/(make|create|generate|start)\s+(a\s+|the\s+)?(real\s*time\s+)?(quizz?|mcqs?)/i.test(rawQuery)) {
                 var countMatch = rawQuery.match(/(\d+)\s*(questions?|mcqs?)/i);
                 var qCount = countMatch ? Math.min(Math.max(parseInt(countMatch[1], 10), 5), 30) : 15;
@@ -1259,14 +1291,12 @@
                   .replace(/\band\s+i\s+want\s+\d+\s*(?:questions?|mcqs?).*/i, '')
                   .trim() || 'General Knowledge';
 
-                // Open Quiz Studio immediately with topic-matched questions while AI generates custom JSON
                 var initialQuestions = getFallbackBankForTopic(topicClean, qCount);
                 openQuizStudio({
                   title: topicClean.charAt(0).toUpperCase() + topicClean.slice(1) + ' — ' + qCount + '-Question Live Quiz',
                   questions: initialQuestions
                 });
 
-                // Ask JARVIS backend to generate authentic, unique JSON MCQs for this exact topic
                 var prevJarvisCount = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
                   return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
                 }).length;
@@ -1300,15 +1330,7 @@
                         renderQuizQuestion();
                         quizShareStatus.style.display = 'block';
                         quizShareStatus.textContent = '✓ Loaded ' + parsedQuestions.length + ' AI-generated questions for "' + topicClean + '"!';
-                        var targets = Array.from(box.querySelectorAll('p, div, span')).filter(function (el) {
-                          var t = (el.textContent || '').trim();
-                          return el !== labels[labels.length - 1] && el.children.length === 0 && t.length > 0 && t !== 'JARVIS';
-                        });
-                        if (targets.length > 0) {
-                          targets[targets.length - 1].textContent = enforceLetterBan(
-                            '🎯 Generated ' + parsedQuestions.length + ' unique MCQs for "' + topicClean + '" in Live Quiz Studio! Play, edit, share by link, or export standalone code.'
-                          );
-                        }
+                        replaceLatestJarvisBubble('🎯 Generated ' + parsedQuestions.length + ' unique MCQs for "' + topicClean + '" in Live Quiz Studio! Play, edit, share by link, or export standalone code.');
                         clearInterval(quizAiWatcher);
                       }
                     }
@@ -1333,37 +1355,17 @@
                 if (bannedLetters.length > 0) {
                   var banInstruction =
                     rawQuery +
-                    ' [STRICT GAME RULE: Do NOT use the letter(s) ' +
-                    bannedLetters.map(function (c) { return c.toUpperCase(); }).join(', ') +
-                    ' anywhere in your response. Use synonyms that avoid those letters.]';
+                    ' (Reply using short words without letters ' +
+                    bannedLetters.map(function (c) { return c.toUpperCase(); }).join(' or ') +
+                    ')';
                   setReactInputValue(inputEl, banInstruction);
-
-                  var prevCount = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
-                    return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
-                  }).length;
-                  var watchBan = setInterval(function () {
-                    var labels = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
-                      return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
-                    });
-                    if (labels.length > prevCount) {
-                      var box = labels[labels.length - 1].parentElement;
-                      if (box) {
-                        var targets = Array.from(box.querySelectorAll('p, div, span')).filter(function (el) {
-                          var t = (el.textContent || '').trim();
-                          return el !== labels[labels.length - 1] && el.children.length === 0 && t.length > 0 && t !== 'JARVIS';
-                        });
-                        if (targets.length > 0) {
-                          targets[targets.length - 1].textContent = enforceLetterBan(targets[targets.length - 1].textContent);
-                          clearInterval(watchBan);
-                        }
-                      }
-                    }
-                  }, 200);
-                  setTimeout(function () { clearInterval(watchBan); }, 8000);
                 }
                 bypassInterceptOnce = true;
                 submitReactChat(inputEl);
-                setTimeout(function () { bypassInterceptOnce = false; }, 150);
+                setTimeout(function () {
+                  bypassInterceptOnce = false;
+                  scrubAllJarvisBubblesNow();
+                }, 150);
                 return;
               }
 
@@ -1396,6 +1398,7 @@
                   setTimeout(function () {
                     bypassInterceptOnce = false;
                     isEnriching = false;
+                    scrubAllJarvisBubblesNow();
                   }, 250);
                 }, 60);
               });
