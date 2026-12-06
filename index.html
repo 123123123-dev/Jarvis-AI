@@ -1,4 +1,4 @@
-<!doctype html>
+\<!doctype html>
 <html lang="en" class="dark">
   <head>
     <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-P8D39W76"></script>
@@ -81,7 +81,7 @@
 
         <!-- EDIT VIEW -->
         <div id="quizEditContainer" style="display:none;">
-          <div style="font-size:12px; color:#94a3b8; margin-bottom:8px;">Edit any question, option, or correct answer index (0 = A, 1 = B, 2 = C, 3 = D):</div>
+          <div style="font-size:12px; color:#94a3b8; margin-bottom:8px;">Edit any question or answer choice below:</div>
           <div id="quizEditList" style="display:flex; flex-direction:column; gap:10px; max-height:52vh; overflow-y:auto; margin-bottom:12px;"></div>
           <button id="quizSaveEditsBtn" type="button" style="width:100%; padding:10px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:13px; cursor:pointer;">✓ Save Changes & Return to Quiz</button>
         </div>
@@ -478,11 +478,11 @@
             var activeTriviaRound = null;
 
             var TRIVIA_BANK = [
-              { q: 'Which planet in our solar system has the most moons?', a: 'saturn', hint: 'It is famous for its icy rings.' },
-              { q: 'In Little Women, which March sister aspires to be a writer?', a: 'jo', hint: 'Her full first name is Josephine.' },
-              { q: 'What is the chemical symbol for gold?', a: 'au', hint: 'Two letters starting with A.' },
-              { q: 'Which programming language runs natively inside every web browser?', a: 'javascript', hint: 'Often abbreviated as JS.' },
-              { q: 'What is the capital city of Japan?', a: 'tokyo', hint: 'Hosted the 2020 Summer Olympics.' }
+              { q: 'Which planet in our solar system has the most moons?', a: 'saturn' },
+              { q: 'In Little Women, which March sister aspires to be a writer?', a: 'jo' },
+              { q: 'What is the chemical symbol for gold?', a: 'au' },
+              { q: 'Which programming language runs natively inside every web browser?', a: 'javascript' },
+              { q: 'What is the capital city of Japan?', a: 'tokyo' }
             ];
 
             function updateBannedLetterUI() {
@@ -499,14 +499,12 @@
               if (!bannedLetter || !text) return text;
               var letter = bannedLetter.toLowerCase();
               var re = new RegExp(letter, 'gi');
-              // Replace forbidden letter with '*' so every response strictly obeys the rule
               return text.replace(re, '*');
             }
 
             function detectMoodAndHumanReply(query) {
               var q = (query || '').toLowerCase().trim();
 
-              // Check if user surrenders forbidden-letter challenge
               if (bannedLetter && /(i\s+lose|i\s+quit|i\s+quite|you\s+win|stop\s+letter|cancel\s+letter)/i.test(q)) {
                 var oldLetter = bannedLetter.toUpperCase();
                 bannedLetter = '';
@@ -515,7 +513,6 @@
                 return 'Haha! Victory is mine! 🏆 I can finally use the letter "' + oldLetter + '" again! Great game — ready for another round whenever you are 😄';
               }
 
-              // Check if user sets a forbidden letter ("not say letter E" / "don't use letter A")
               var banMatch = q.match(/(?:not\s+say|don'?t\s+say|no\s+letter|without\s+letter|ban\s+letter|not\s+use)\s+(?:letter\s+)?([a-z])\b/i);
               if (banMatch && banMatch[1]) {
                 bannedLetter = banMatch[1].toLowerCase();
@@ -525,7 +522,6 @@
                 return enforceLetterBan(intro);
               }
 
-              // Interactive Q&A Trivia Game Loop
               if (activeTriviaRound) {
                 if (/^(stop|quit|exit|end)\s*(game)?$/i.test(q)) {
                   activeTriviaRound = null;
@@ -549,7 +545,6 @@
                 return enforceLetterBan('Let\'s play! 🎮 You can ask me questions anytime, and here is my first question for you: ' + item.q);
               }
 
-              // Custom Personal Replies
               if (/(who|how)\s+(is|are)\s+(your\s+)?(owner|creator|maker|developer)/i.test(q)) {
                 return enforceLetterBan('My owner is Abdullah Waheed — a very intelligent guy who built me and is currently studying IT Engineering.');
               }
@@ -563,7 +558,6 @@
                 return enforceLetterBan('Umer is known around here for keeping things interesting and testing everyone\'s loyalty!');
               }
 
-              // Human Mood Detection (Funny, Tired, Angry, Hungry)
               if (/\b(hungry|starving|craving|food|biryani|pizza|burger|eat)\b/i.test(q)) {
                 return enforceLetterBan('Ooh, sounds like your battery is low on snacks! 🍕🍔 If I could order hot biryani or a cheesy pizza right through your screen, I would! Grab a bite first and then we will crush your tasks together 😋');
               }
@@ -655,25 +649,39 @@
               return { title: topic + ' — ' + n + '-Question Live Quiz', questions: list };
             }
 
+            // Builds standalone HTML file cleanly without any literal <script> tags inside this file
             function generateStandaloneQuizHtml(quizObj) {
-              var jsonPayload = JSON.stringify(quizObj).replace(/<\/script>/gi, '<\\/script>');
-              return [
-                '<!DOCTYPE html>',
-                '<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-                '<title>' + quizObj.title + '</title>',
-                '<style>body{font-family:system-ui,sans-serif;background:#060b13;color:#f1f5f9;display:flex;justify-content:center;padding:24px;margin:0}',
-                '.card{max-width:680px;width:100%;background:#0b172a;border:1px solid #22d3ee;border-radius:16px;padding:24px}',
-                'button.opt{display:block;width:100%;text-align:left;padding:12px 14px;margin:8px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:15px;cursor:pointer}',
-                'button.opt:hover{border-color:#22d3ee}.ok{background:#065f46!important;border-color:#10b981!important}.bad{background:#7f1d1d!important;border-color:#ef4444!important}</style>',
-                '</head><body><div class="card"><h2 id="t"></h2><p id="p"></p><h3 id="q"></h3><div id="o"></div>',
-                '<button id="n" style="margin-top:14px;padding:10px 18px;border:none;border-radius:8px;background:#06b6d4;color:#020813;font-weight:800;cursor:pointer">Next →</button></div>',
-                '<script>var D=' + jsonPayload + ',i=0,s=0;document.getElementById("t").textContent=D.title;',
-                'function R(){var item=D.questions[i];document.getElementById("p").textContent="Question "+(i+1)+" of "+D.questions.length+" | Score: "+s;',
-                'document.getElementById("q").textContent=item.q;var o=document.getElementById("o");o.innerHTML="";',
-                'item.opts.forEach(function(txt,idx){var b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+idx)+". "+txt;',
-                'b.onclick=function(){if(idx===item.ans){b.className="opt ok";s++;}else{b.className="opt bad";o.children[item.ans].className="opt ok";}};o.appendChild(b);});}',
-                'document.getElementById("n").onclick=function(){if(i<D.questions.length-1){i++;R();}else{alert("Quiz Complete! Final Score: "+s+"/"+D.questions.length);}};R();<\/script></body></html>'
-              ].join('\n');
+              var doc = document.implementation.createHTMLDocument(quizObj.title);
+              var meta = doc.createElement('meta');
+              meta.setAttribute('name', 'viewport');
+              meta.setAttribute('content', 'width=device-width,initial-scale=1');
+              doc.head.appendChild(meta);
+
+              var style = doc.createElement('style');
+              style.textContent =
+                'body{font-family:system-ui,sans-serif;background:#060b13;color:#f1f5f9;display:flex;justify-content:center;padding:24px;margin:0}' +
+                '.card{max-width:680px;width:100%;background:#0b172a;border:1px solid #22d3ee;border-radius:16px;padding:24px}' +
+                'button.opt{display:block;width:100%;text-align:left;padding:12px 14px;margin:8px 0;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:15px;cursor:pointer}' +
+                'button.opt:hover{border-color:#22d3ee}.ok{background:#065f46!important;border-color:#10b981!important}.bad{background:#7f1d1d!important;border-color:#ef4444!important}';
+              doc.head.appendChild(style);
+
+              var card = doc.createElement('div');
+              card.className = 'card';
+              card.innerHTML = '<h2 id="t"></h2><p id="p"></p><h3 id="q"></h3><div id="o"></div><button id="n" style="margin-top:14px;padding:10px 18px;border:none;border-radius:8px;background:#06b6d4;color:#020813;font-weight:800;cursor:pointer">Next →</button>';
+              doc.body.appendChild(card);
+
+              var runner = doc.createElement('script');
+              runner.textContent =
+                'var D=' + JSON.stringify(quizObj) + ',i=0,s=0;' +
+                'document.getElementById("t").textContent=D.title;' +
+                'function R(){var item=D.questions[i];document.getElementById("p").textContent="Question "+(i+1)+" of "+D.questions.length+" | Score: "+s;' +
+                'document.getElementById("q").textContent=item.q;var o=document.getElementById("o");o.innerHTML="";' +
+                'item.opts.forEach(function(txt,idx){var b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+idx)+". "+txt;' +
+                'b.onclick=function(){if(idx===item.ans){b.className="opt ok";s++;}else{b.className="opt bad";o.children[item.ans].className="opt ok";}};o.appendChild(b);});}' +
+                'document.getElementById("n").onclick=function(){if(i<D.questions.length-1){i++;R();}else{alert("Quiz Complete! Final Score: "+s+"/"+D.questions.length);}};R();';
+              doc.body.appendChild(runner);
+
+              return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
             }
 
             function renderQuizQuestion() {
@@ -766,7 +774,7 @@
 
               var editList = document.getElementById('quizEditList');
               editList.innerHTML = '';
-              currentQuizState.questions.forEach(function (item, qIdx) {
+              currentQuizState.questions.forEach(function (item) {
                 var box = document.createElement('div');
                 box.style.cssText = 'padding:10px; border-radius:10px; background:#020813; border:1px solid rgba(34,211,238,0.3);';
 
@@ -828,7 +836,6 @@
               window.open(URL.createObjectURL(blob), '_blank');
             });
 
-            // Auto-open shared quiz if ?quiz= is present in URL
             try {
               var qParam = new URLSearchParams(window.location.search).get('quiz');
               if (qParam) {
@@ -1084,7 +1091,6 @@
 
               reportChatMessage(rawQuery, 'user');
 
-              // Check for Quiz creation request ("make a quiz / quizz of Little Women ... 30 questions")
               if (/(make|create|generate|start)\s+(a\s+|the\s+)?(real\s*time\s+)?(quiz|quizz|mcqs?)/i.test(rawQuery)) {
                 var countMatch = rawQuery.match(/(\d+)\s*(questions?|mcqs?)/i);
                 var qCount = countMatch ? parseInt(countMatch[1], 10) : 30;
@@ -1106,7 +1112,6 @@
                 return;
               }
 
-              // Check for Mood, Game, Forbidden-Letter Challenge, or Personal Reply
               var customReply = detectMoodAndHumanReply(rawQuery);
               if (customReply) {
                 replaceLatestJarvisBubble(customReply);
@@ -1118,7 +1123,6 @@
 
               if (!needsLiveGoogleSearch(rawQuery) || rawQuery.indexOf('[LIVE GOOGLE') !== -1) {
                 if (bannedLetter) {
-                  // Enforce forbidden letter even on general AI replies
                   var prevCount = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
                     return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
                   }).length;
