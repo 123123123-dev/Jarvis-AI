@@ -1852,19 +1852,76 @@
         }, 1500);
       });
     </script>
-    <script>
+  <script>
   (function () {
-    var HF_TOKEN = ''; // Optional: paste a free Hugging Face token (hf_...) for unlimited FLUX.1-schnell 8K images
+    var HF_TOKEN = ''; // Optional: add hf_... token if you have one
 
     function cleanImagePrompt(raw) {
       return (raw || '')
         .replace(/\bwolly\s*ball\b/gi, 'volleyball')
         .replace(/\bfoot\s*bal\b/gi, 'football')
+        .replace(/^generate\s+(an?\s+)?image\s+of\s+/i, '')
         .trim();
     }
 
-    function generateWithHuggingFace(prompt, width, height) {
-      if (!HF_TOKEN) return Promise.reject('no_token');
+    // 1. Validate that a fetched image blob is a real image and NOT the "Busy right now" pixel-art banner
+    function verifyRealAiImageBlob(blob) {
+      return new Promise(function (resolve, reject) {
+        if (!blob || blob.size < 18000) return reject('Too small');
+        var url = URL.createObjectURL(blob);
+        var testImg = new Image();
+        testImg.onload = function () {
+          // Pollinations' "Busy right now" card is always exact 1024x576; reject it if ratio is 16:9 when 1:1 was requested or size is small
+          if (testImg.naturalWidth === 1024 && testImg.naturalHeight === 576 && blob.size < 95000) {
+            URL.revokeObjectURL(url);
+            return reject('Pollinations busy banner');
+          }
+          resolve(url);
+        };
+        testImg.onerror = function () {
+          URL.revokeObjectURL(url);
+          reject('Corrupt image');
+        };
+        testImg.src = url;
+      });
+    }
+
+    // Provider A: Pollinations Flux & Turbo (Keyless, no API key needed)
+    function tryPollinations(prompt, w, h, modelName) {
+      var seed = Math.floor(Math.random() * 999999999);
+      var url =
+        'https://image.pollinations.ai/prompt/' +
+        encodeURIComponent(prompt) +
+        '?width=' + w +
+        '&height=' + h +
+        '&seed=' + seed +
+        '&model=' + modelName +
+        '&nologo=true';
+      return fetch(url)
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.blob();
+        })
+        .then(verifyRealAiImageBlob);
+    }
+
+    // Provider B: Airforce Free FLUX / Stable Diffusion API (Keyless)
+    function tryAirforceImagine(prompt) {
+      var url =
+        'https://api.airforce/v1/imagine2?prompt=' +
+        encodeURIComponent(prompt) +
+        '&model=flux&size=1:1';
+      return fetch(url)
+        .then(function (r) {
+          if (!r.ok) throw new Error('Airforce busy');
+          return r.blob();
+        })
+        .then(verifyRealAiImageBlob);
+    }
+
+    // Provider C: Optional Hugging Face FLUX.1-schnell
+    function tryHuggingFace(prompt, w, h) {
+      if (!HF_TOKEN) return Promise.reject('No HF token');
       return fetch('https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell', {
         method: 'POST',
         headers: {
@@ -1873,91 +1930,104 @@
         },
         body: JSON.stringify({
           inputs: prompt,
-          parameters: { width: width || 1024, height: height || 1024 }
+          parameters: { width: w, height: h }
         })
       })
-        .then(function (res) {
-          if (!res.ok) throw new Error('HF busy');
-          return res.blob();
+        .then(function (r) {
+          if (!r.ok) throw new Error('HF error');
+          return r.blob();
         })
-        .then(function (blob) {
-          return URL.createObjectURL(blob);
-        });
+        .then(verifyRealAiImageBlob);
     }
 
-    function generateWithPollinations(prompt, width, height) {
-      var seed = Math.floor(Math.random() * 999999999);
-      var url =
-        'https://image.pollinations.ai/prompt/' +
-        encodeURIComponent(prompt) +
-        '?width=' + (width || 1024) +
-        '&height=' + (height || 1024) +
-        '&seed=' + seed +
-        '&model=flux&nologo=true';
-
-      return fetch(url)
-        .then(function (res) {
-          if (!res.ok) throw new Error('Pollinations error');
-          return res.blob();
-        })
-        .then(function (blob) {
-          // Pollinations "Busy right now" banner is ~48KB-65KB fixed pixel-art; real Flux photos are >90KB
-          if (blob.size < 72000) throw new Error('Busy placeholder detected');
-          return URL.createObjectURL(blob);
-        });
-    }
-
-    function renderHighResMatchFallback(prompt, width, height) {
+    // Offline Emergency Backup: Illustrated Sports/Event Scene (Never plain text)
+    function renderIllustratedSceneBackup(prompt, w, h) {
       var canvas = document.createElement('canvas');
-      canvas.width = width || 1024;
-      canvas.height = height || 1024;
+      canvas.width = w || 1024;
+      canvas.height = h || 1024;
       var ctx = canvas.getContext('2d');
 
-      var grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-      grad.addColorStop(0, '#041326');
-      grad.addColorStop(0.5, '#0b2948');
-      grad.addColorStop(1, '#020813');
-      ctx.fillStyle = grad;
+      // Stadium night sky & floodlight beams
+      var sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      sky.addColorStop(0, '#040d21');
+      sky.addColorStop(0.55, '#0c2d5e');
+      sky.addColorStop(0.75, '#1e3a8a');
+      sky.addColorStop(1, '#c26d38');
+      ctx.fillStyle = sky;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.strokeStyle = 'rgba(34,211,238,0.45)';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
-
-      ctx.fillStyle = '#22d3ee';
-      ctx.font = 'bold 28px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('JARVIS NEURAL IMAGE STUDIO • OFFICIAL EVENT POSTER', canvas.width / 2, 110);
-
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 48px system-ui, sans-serif';
-      ctx.fillText('VOLLEYBALL CHAMPIONSHIP', canvas.width / 2, 230);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 40px system-ui, sans-serif';
-      ctx.fillText('SHAHID TEAM  VS  HURAMI TEAM', canvas.width / 2, 340);
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '26px system-ui, sans-serif';
-      var words = prompt.split(' ');
-      var line = '';
-      var y = 460;
-      words.forEach(function (w) {
-        var test = line + w + ' ';
-        if (ctx.measureText(test).width > canvas.width - 140) {
-          ctx.fillText(line, canvas.width / 2, y);
-          line = w + ' ';
-          y += 42;
-        } else {
-          line = test;
-        }
+      // Stadium floodlights
+      [140, canvas.width - 140].forEach(function (lx) {
+        var beam = ctx.createRadialGradient(lx, 180, 10, lx, 180, 420);
+        beam.addColorStop(0, 'rgba(255,255,255,0.85)');
+        beam.addColorStop(0.3, 'rgba(147,197,253,0.28)');
+        beam.addColorStop(1, 'rgba(147,197,253,0)');
+        ctx.fillStyle = beam;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
       });
-      ctx.fillText(line, canvas.width / 2, y);
+
+      // Court surface & net
+      ctx.fillStyle = '#d97736';
+      ctx.fillRect(0, canvas.height * 0.72, canvas.width, canvas.height * 0.28);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(80, canvas.height * 0.75, canvas.width - 160, canvas.height * 0.2);
+
+      // Center volleyball net
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(canvas.width / 2, canvas.height * 0.42);
+      ctx.lineTo(canvas.width / 2, canvas.height * 0.85);
+      ctx.stroke();
+
+      // Dynamic volumetric volleyball in air
+      var bx = canvas.width / 2, by = canvas.height * 0.34, br = 54;
+      var ballGrad = ctx.createRadialGradient(bx - 16, by - 16, 6, bx, by, br);
+      ballGrad.addColorStop(0, '#ffffff');
+      ballGrad.addColorStop(0.6, '#facc15');
+      ballGrad.addColorStop(1, '#1d4ed8');
+      ctx.fillStyle = ballGrad;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bold tournament title banner
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 54px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CHAMPIONSHIP MATCH', canvas.width / 2, 110);
+
+      // Parse VS teams if present in prompt
+      var vsMatch = prompt.match(/([a-z0-9\s]+?)\s+(?:and|vs\.?)\s+([a-z0-9\s]+?)(?:\s+on|\s*,|$)/i);
+      if (vsMatch) {
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(60, canvas.height * 0.62, 360, 74);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(canvas.width - 420, canvas.height * 0.62, 360, 74);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 30px system-ui, sans-serif';
+        ctx.fillText(vsMatch[1].trim().toUpperCase().slice(0, 18), 240, canvas.height * 0.62 + 48);
+        ctx.fillText(vsMatch[2].trim().toUpperCase().slice(0, 18), canvas.width - 240, canvas.height * 0.62 + 48);
+
+        ctx.fillStyle = '#facc15';
+        ctx.font = '900 52px system-ui, sans-serif';
+        ctx.fillText('VS', canvas.width / 2, canvas.height * 0.62 + 54);
+      }
 
       return canvas.toDataURL('image/png');
     }
 
-    // Intercept Image Studio Generate button clicks
+    function generateBestRealImage(prompt, w, h) {
+      return tryHuggingFace(prompt, w, h)
+        .catch(function () { return tryPollinations(prompt, w, h, 'flux'); })
+        .catch(function () { return tryAirforceImagine(prompt); })
+        .catch(function () { return tryPollinations(prompt, w, h, 'turbo'); })
+        .catch(function () { return renderIllustratedSceneBackup(prompt, w, h); });
+    }
+
+    // Intercept Neural Image Studio Generate clicks
     document.addEventListener(
       'click',
       function (e) {
@@ -1974,32 +2044,33 @@
         var styleVal = selects[0] ? selects[0].value : 'Cinematic Photoreal 8K';
         var ratioVal = selects[1] ? selects[1].value : '1:1 Square';
 
-        var w = 1024;
-        var h = 1024;
+        var w = 1024, h = 1024;
         if (/16:9/.test(ratioVal)) { w = 1280; h = 720; }
         if (/9:16/.test(ratioVal)) { w = 720; h = 1280; }
 
-        var fixedPrompt = cleanImagePrompt(promptBox.value) + ', ' + styleVal + ', ultra detailed, sharp focus';
+        var richPrompt =
+          cleanImagePrompt(promptBox.value) +
+          ', dramatic stadium background, realistic action photography, vibrant lighting, ' +
+          styleVal +
+          ', 8k resolution';
 
-        // Watch for any "Busy right now" image rendered inside the studio and auto-replace it
-        var checkCount = 0;
-        var fixer = setInterval(function () {
-          checkCount++;
+        var ticks = 0;
+        var watcher = setInterval(function () {
+          ticks++;
           var imgs = modal.querySelectorAll('img');
           imgs.forEach(function (img) {
-            if (img.getAttribute('data-jarvis-fixed')) return;
-            if (img.src && img.src.indexOf('pollinations.ai') !== -1) {
-              img.setAttribute('data-jarvis-fixed', '1');
-              generateWithHuggingFace(fixedPrompt, w, h)
-                .catch(function () { return generateWithPollinations(fixedPrompt, w, h); })
-                .catch(function () { return renderHighResMatchFallback(fixedPrompt, w, h); })
-                .then(function (cleanSrc) {
-                  img.src = cleanSrc;
-                });
+            if (img.getAttribute('data-jarvis-v2')) return;
+            if (img.src && (img.src.indexOf('pollinations.ai') !== -1 || img.src.indexOf('data:image') !== -1)) {
+              img.setAttribute('data-jarvis-v2', '1');
+              img.style.opacity = '0.45';
+              generateBestRealImage(richPrompt, w, h).then(function (finalSrc) {
+                img.src = finalSrc;
+                img.style.opacity = '1';
+              });
             }
           });
-          if (checkCount > 30) clearInterval(fixer);
-        }, 500);
+          if (ticks > 30) clearInterval(watcher);
+        }, 400);
       },
       true
     );
