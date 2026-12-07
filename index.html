@@ -46,24 +46,29 @@
 
     <!-- WORKSPACE GENERATOR MODAL (GOOGLE DOCS & GOOGLE FORMS AUTOMATION) -->
     <div id="jarvisWorkspaceModal" style="display:none; position:fixed; inset:0; z-index:99998; background:rgba(2,8,19,0.92); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
-      <div style="width:min(640px, 95vw); background:#061224; border:1px solid rgba(34,211,238,0.55); border-radius:18px; padding:20px; color:#f1f5f9; box-shadow:0 24px 80px rgba(0,0,0,0.95); max-height:90vh; overflow-y:auto;">
+      <div style="width:min(660px, 95vw); background:#061224; border:1px solid rgba(34,211,238,0.55); border-radius:18px; padding:20px; color:#f1f5f9; box-shadow:0 24px 80px rgba(0,0,0,0.95); max-height:90vh; overflow-y:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(34,211,238,0.25); padding-bottom:10px; margin-bottom:14px;">
           <div>
             <div id="wsModalBadge" style="font-size:10px; font-weight:800; color:#22d3ee; letter-spacing:0.06em;">WORKSPACE AUTOMATION</div>
-            <h3 id="wsModalTitle" style="margin:2px 0 0; font-size:18px; color:#fff;">Create Google Form Quiz</h3>
+            <h3 id="wsModalTitle" style="margin:2px 0 0; font-size:18px; color:#fff;">Write Document in Google Docs</h3>
           </div>
           <button id="closeWsModalBtn" type="button" style="background:rgba(148,163,184,0.18); border:none; border-radius:8px; color:#cbd5e1; padding:6px 10px; cursor:pointer;">✕</button>
         </div>
 
-        <div style="display:flex; gap:8px; margin-bottom:12px;">
-          <input id="wsTopicInput" type="text" placeholder="Enter topic (e.g., The Little Prince, Photosynthesis, World War II)..." style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid rgba(34,211,238,0.4); background:#020813; color:#fff; font-size:13px; outline:none;" />
-          <input id="wsCountInput" type="number" value="15" min="5" max="30" style="width:74px; padding:10px; border-radius:10px; border:1px solid rgba(34,211,238,0.4); background:#020813; color:#22d3ee; font-size:13px; font-weight:700; text-align:center;" />
+        <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+          <input id="wsTopicInput" type="text" placeholder="Enter topic or instruction (e.g., Who is Elon Musk in paragraph, Essay on AI)..." style="flex:1; min-width:220px; padding:10px 12px; border-radius:10px; border:1px solid rgba(34,211,238,0.4); background:#020813; color:#fff; font-size:13px; outline:none;" />
+          <select id="wsFormatSelect" style="padding:10px 10px; border-radius:10px; border:1px solid rgba(34,211,238,0.4); background:#020813; color:#22d3ee; font-size:12px; font-weight:700; outline:none; cursor:pointer;">
+            <option value="paragraph">📝 Paragraph / Essay</option>
+            <option value="qa">❓ Short Q&A</option>
+            <option value="mcq">🔘 MCQs</option>
+          </select>
+          <input id="wsCountInput" type="number" value="10" min="1" max="30" title="Number of items (for Q&A / MCQs)" style="width:64px; padding:10px; border-radius:10px; border:1px solid rgba(34,211,238,0.4); background:#020813; color:#22d3ee; font-size:13px; font-weight:700; text-align:center;" />
           <button id="wsGenerateBtn" type="button" style="padding:10px 16px; border-radius:10px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">⚡ Generate</button>
         </div>
 
         <div id="wsStatusBox" style="display:none; padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.14); border:1px solid #10b981; color:#4ade80; font-size:12px; margin-bottom:10px; line-height:1.45;"></div>
 
-        <textarea id="wsOutputBox" readonly placeholder="Your generated Google Doc (Questions + Answer Key) or Google Forms Auto-Builder Script will appear here..." style="width:100%; height:230px; background:#020813; color:#e2e8f0; border:1px solid rgba(34,211,238,0.3); border-radius:10px; padding:12px; font-family:monospace; font-size:11.5px; line-height:1.5; outline:none; margin-bottom:10px;"></textarea>
+        <textarea id="wsOutputBox" placeholder="Your real AI-written Paragraph, Essay, Q&A Worksheet, or Google Forms Auto-Builder Script will appear here..." style="width:100%; height:240px; background:#020813; color:#e2e8f0; border:1px solid rgba(34,211,238,0.3); border-radius:10px; padding:12px; font-family:system-ui,-apple-system,sans-serif; font-size:13px; line-height:1.6; outline:none; margin-bottom:10px;"></textarea>
 
         <div style="display:flex; gap:8px;">
           <button id="wsCopyAndOpenBtn" type="button" style="flex:1; padding:10px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">📋 Copy & Open Platform Now</button>
@@ -527,12 +532,10 @@
             }
             updateBannedLetterUI();
 
-            // Smart lipogram rewriter + strict character filter so ZERO banned letters ever survive
             function enforceLetterBan(text) {
               if (!bannedLetters.length || !text) return text;
               var out = text;
 
-              // Common smart word substitutions when E or A is banned
               var hasE = bannedLetters.indexOf('e') !== -1;
               var hasA = bannedLetters.indexOf('a') !== -1;
               if (hasE || hasA) {
@@ -550,7 +553,6 @@
               return out;
             }
 
-            // Continuous DOM Observer: guarantees React re-renders can NEVER put banned letters back on screen!
             function scrubAllJarvisBubblesNow() {
               try {
                 if (!bannedLetters.length) return;
@@ -612,7 +614,6 @@
             function detectMoodAndHumanReply(query) {
               var q = (query || '').toLowerCase().trim();
 
-              // 1. Surrender / Quit forbidden-letter challenge
               if (bannedLetters.length > 0 && /(i\s+lose|i\s+quit|i\s+quite|you\s+win|stop\s+letter|cancel\s+letter)/i.test(q)) {
                 var oldList = bannedLetters.map(function (c) { return c.toUpperCase(); }).join(' & ');
                 bannedLetters = [];
@@ -622,7 +623,6 @@
                 return 'Victory is mine! 🏆 I can finally use "' + oldList + '" again! Great game — ready for the next round 😄';
               }
 
-              // 2. Activate Forbidden-Letter Challenge (supports 1 or multiple letters like E and A)
               var newBans = parseBannedLettersFromPrompt(q);
               if (newBans.length > 0) {
                 newBans.forEach(function (c) {
@@ -633,7 +633,6 @@
                 return enforceLetterBan('Challenge on! Strict rule active now — my words will skip your forbidden symbols until you quit!');
               }
 
-              // 3. Two-Way Trivia Game Loop
               if (activeTriviaRound) {
                 if (/^(stop|quit|exit|end)\s*(game)?$/i.test(q)) {
                   activeTriviaRound = null;
@@ -657,7 +656,6 @@
                 return enforceLetterBan('Let\'s play! 🎮 You can ask me anything, and here is my first question for you: ' + item.q);
               }
 
-              // 4. Custom Persona Replies
               if (/(who|how)\s+(is|are)\s+(your\s+)?(owner|creator|maker|developer)/i.test(q)) {
                 return enforceLetterBan('My owner is Abdullah Waheed — a very intelligent guy who built me and is currently studying IT Engineering.');
               }
@@ -671,7 +669,6 @@
                 return enforceLetterBan('Umer is known around here for keeping things interesting and testing everyone\'s loyalty!');
               }
 
-              // 5. Human Mood Detection (Funny, Tired, Angry, Hungry)
               if (/\b(hungry|starving|craving|food|biryani|pizza|burger|eat)\b/i.test(q)) {
                 return enforceLetterBan('Ooh, sounds like your battery is low on snacks! 🍕🍔 Grab a hot bite first and then we will crush your tasks together 😋');
               }
@@ -965,48 +962,181 @@
             } catch (e) {}
 
             /* =========================================================
-               1C. GOOGLE DOCS & GOOGLE FORMS CONTENT GENERATOR MODAL
+               1C. GOOGLE DOCS & GOOGLE FORMS CONTENT GENERATOR (PARAGRAPH, Q&A, MCQS)
                ========================================================= */
             var wsModal = document.getElementById('jarvisWorkspaceModal');
             var wsMode = 'forms';
 
+            function detectDesiredFormat(text) {
+              var t = (text || '').toLowerCase();
+              if (/\b(paragraph|paragraphs|essay|article|summary|biography|story|notes|explain|detail|report)\b/.test(t)) {
+                return 'paragraph';
+              }
+              if (/\b(mcq|mcqs|multiple\s*choice|quiz|quizz)\b/.test(t)) {
+                return 'mcq';
+              }
+              if (/\b(q\s*&\s*a|questions?\s+and\s+answers?|short\s+questions?)\b/.test(t)) {
+                return 'qa';
+              }
+              return wsMode === 'forms' ? 'mcq' : 'paragraph';
+            }
+
             function openWorkspaceGenerator(mode, prefillTopic) {
               wsMode = mode;
-              document.getElementById('wsModalBadge').textContent = mode === 'forms' ? 'GOOGLE FORMS QUIZ AUTOMATION' : 'GOOGLE DOCS WORKSHEET WRITER';
-              document.getElementById('wsModalTitle').textContent = mode === 'forms'
-                ? 'Generate Google Form Quiz (Auto-Builder)'
-                : 'Write Questions & Answers in Google Docs';
+              var formatSel = document.getElementById('wsFormatSelect');
+              var countInp = document.getElementById('wsCountInput');
+
+              if (mode === 'forms') {
+                document.getElementById('wsModalBadge').textContent = 'GOOGLE FORMS QUIZ AUTOMATION';
+                document.getElementById('wsModalTitle').textContent = 'Create Google Form Quiz (Auto-Builder)';
+                formatSel.value = 'mcq';
+                formatSel.style.display = 'none';
+                countInp.style.display = 'block';
+              } else {
+                document.getElementById('wsModalBadge').textContent = 'GOOGLE DOCS AI WRITER';
+                document.getElementById('wsModalTitle').textContent = 'Write Document / Paragraph / Q&A in Google Docs';
+                formatSel.style.display = 'block';
+                var autoFmt = prefillTopic ? detectDesiredFormat(prefillTopic) : 'paragraph';
+                formatSel.value = autoFmt;
+                countInp.style.display = autoFmt === 'paragraph' ? 'none' : 'block';
+              }
+
               document.getElementById('wsStatusBox').style.display = 'none';
               document.getElementById('wsOutputBox').value = '';
               if (prefillTopic) document.getElementById('wsTopicInput').value = prefillTopic;
               wsModal.style.display = 'flex';
             }
 
+            document.getElementById('wsFormatSelect').addEventListener('change', function () {
+              var fmt = this.value;
+              document.getElementById('wsCountInput').style.display = fmt === 'paragraph' ? 'none' : 'block';
+            });
+
             document.getElementById('closeWsModalBtn').addEventListener('click', function () {
               wsModal.style.display = 'none';
             });
 
+            function requestAiTextIntoWorkspace(aiPrompt, fallbackText, onDone) {
+              var chatInput = document.querySelector('textarea, input[type="text"]');
+              var statusBox = document.getElementById('wsStatusBox');
+              var outBox = document.getElementById('wsOutputBox');
+
+              statusBox.style.display = 'block';
+              statusBox.style.color = '#38bdf8';
+              statusBox.style.borderColor = '#0284c7';
+              statusBox.textContent = '⏳ JARVIS AI is writing your document...';
+
+              if (!chatInput) {
+                outBox.value = fallbackText;
+                if (onDone) onDone(fallbackText);
+                return;
+              }
+
+              var prevJarvisCount = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
+                return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
+              }).length;
+
+              setReactInputValue(chatInput, aiPrompt);
+              bypassInterceptOnce = true;
+              submitReactChat(chatInput);
+              setTimeout(function () { bypassInterceptOnce = false; }, 150);
+
+              var tries = 0;
+              var lastSeenText = '';
+              var stableTicks = 0;
+
+              var watcher = setInterval(function () {
+                tries++;
+                var labels = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
+                  return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
+                });
+                if (labels.length > prevJarvisCount) {
+                  var box = labels[labels.length - 1].parentElement;
+                  if (box) {
+                    var targets = Array.from(box.querySelectorAll('p, div, span')).filter(function (el) {
+                      var t = (el.textContent || '').trim();
+                      return el !== labels[labels.length - 1] && el.children.length === 0 && t.length > 0 && t !== 'JARVIS';
+                    });
+                    var currentText = targets.map(function (el) { return el.textContent.trim(); }).join('\n\n').trim();
+                    if (currentText && !/thinking|generating|searching/i.test(currentText)) {
+                      outBox.value = currentText;
+                      if (currentText === lastSeenText) {
+                        stableTicks++;
+                      } else {
+                        lastSeenText = currentText;
+                        stableTicks = 0;
+                      }
+                      if (stableTicks >= 3) {
+                        clearInterval(watcher);
+                        if (onDone) onDone(currentText);
+                      }
+                    }
+                  }
+                }
+                if (tries > 55) {
+                  clearInterval(watcher);
+                  if (!outBox.value.trim()) outBox.value = fallbackText;
+                  if (onDone) onDone(outBox.value);
+                }
+              }, 300);
+            }
+
             document.getElementById('wsGenerateBtn').addEventListener('click', function () {
-              var topic = (document.getElementById('wsTopicInput').value || '').trim() || 'The Little Prince';
-              var count = Math.min(Math.max(parseInt(document.getElementById('wsCountInput').value, 10) || 15, 5), 30);
-              var questions = getFallbackBankForTopic(topic, count);
+              var rawInput = (document.getElementById('wsTopicInput').value || '').trim() || 'Elon Musk';
+              var formatChoice = wsMode === 'forms'
+                ? 'mcq'
+                : (/\b(paragraph|essay|article|notes)\b/i.test(rawInput) ? 'paragraph' : document.getElementById('wsFormatSelect').value);
+              document.getElementById('wsFormatSelect').value = formatChoice;
+
+              var cleanTopic = rawInput.replace(/\b(in\s+paragraph|as\s+a\s+paragraph|in\s+google\s+docs?|write)\b/gi, '').trim() || rawInput;
+              var count = Math.min(Math.max(parseInt(document.getElementById('wsCountInput').value, 10) || 10, 1), 30);
 
               if (wsMode === 'docs') {
-                var docLines = ['==================================================', topic.toUpperCase() + ' — COMPLETE Q&A WORKSHEET', 'Generated by JARVIS AI', '==================================================\n'];
-                questions.forEach(function (item, i) {
-                  docLines.push('Q' + (i + 1) + '. ' + item.q);
-                  item.opts.forEach(function (o, oi) {
-                    docLines.push('   ' + String.fromCharCode(65 + oi) + ') ' + o);
-                  });
-                  docLines.push('   ✓ Answer: ' + String.fromCharCode(65 + item.ans) + ') ' + item.opts[item.ans] + '\n');
-                });
-                document.getElementById('wsOutputBox').value = docLines.join('\n');
-                document.getElementById('wsStatusBox').style.display = 'block';
-                document.getElementById('wsStatusBox').innerHTML = '✓ Ready! Click <strong>Copy & Open Platform Now</strong> below, then press <strong>Ctrl+V</strong> inside the Google Doc that opens.';
+                if (formatChoice === 'paragraph') {
+                  var paraPrompt = 'Write a well-structured, comprehensive, factual multi-paragraph explanation/essay about: ' + cleanTopic + '. Write in clear paragraphs with a title at the top. Do NOT write MCQs.';
+                  requestAiTextIntoWorkspace(
+                    paraPrompt,
+                    cleanTopic.toUpperCase() + '\n\n' + cleanTopic + ' is a widely recognized subject with significant real-world impact. Please check your connection to generate the full AI essay.',
+                    function () {
+                      var st = document.getElementById('wsStatusBox');
+                      st.style.display = 'block';
+                      st.style.color = '#4ade80';
+                      st.style.borderColor = '#10b981';
+                      st.innerHTML = '✓ Paragraph ready! Click <strong>Copy & Open Platform Now</strong> below, then press <strong>Ctrl+V</strong> inside the Google Doc.';
+                    }
+                  );
+                } else if (formatChoice === 'qa') {
+                  var qaPrompt = 'Write ' + count + ' clear, detailed Questions and Answers (not MCQs) about: ' + cleanTopic + '. Format each as Q1: ... followed by Answer: ...';
+                  requestAiTextIntoWorkspace(
+                    qaPrompt,
+                    'Q1: What is ' + cleanTopic + '?\nAnswer: Detailed summary of ' + cleanTopic + '.',
+                    function () {
+                      var st = document.getElementById('wsStatusBox');
+                      st.style.display = 'block';
+                      st.style.color = '#4ade80';
+                      st.style.borderColor = '#10b981';
+                      st.innerHTML = '✓ Q&A Worksheet ready! Click <strong>Copy & Open Platform Now</strong> below, then press <strong>Ctrl+V</strong> inside the Google Doc.';
+                    }
+                  );
+                } else {
+                  var mcqDocPrompt = 'Write ' + count + ' multiple-choice questions with options A, B, C, D and the correct answer key for: ' + cleanTopic + '.';
+                  requestAiTextIntoWorkspace(
+                    mcqDocPrompt,
+                    '1. Sample MCQ on ' + cleanTopic,
+                    function () {
+                      var st = document.getElementById('wsStatusBox');
+                      st.style.display = 'block';
+                      st.style.color = '#4ade80';
+                      st.style.borderColor = '#10b981';
+                      st.innerHTML = '✓ MCQ Worksheet ready! Click <strong>Copy & Open Platform Now</strong> below, then press <strong>Ctrl+V</strong> inside the Google Doc.';
+                    }
+                  );
+                }
               } else {
+                var questions = getFallbackBankForTopic(cleanTopic, count);
                 var appsScript = [
                   'function createJarvisGoogleFormQuiz() {',
-                  '  var form = FormApp.create(' + JSON.stringify(topic + ' — Auto-Graded Quiz') + ');',
+                  '  var form = FormApp.create(' + JSON.stringify(cleanTopic + ' — Auto-Graded Quiz') + ');',
                   '  form.setIsQuiz(true);',
                   '  var items = ' + JSON.stringify(questions) + ';',
                   '  items.forEach(function(q) {',
@@ -1021,8 +1151,11 @@
                   '}'
                 ].join('\n');
                 document.getElementById('wsOutputBox').value = appsScript;
-                document.getElementById('wsStatusBox').style.display = 'block';
-                document.getElementById('wsStatusBox').innerHTML = '✓ Google Forms Quiz Script generated! Click <strong>Copy & Open Platform Now</strong>, paste into Google Apps Script (<code>script.new</code>), and click <strong>Run</strong> to build your live Google Form automatically.';
+                var st2 = document.getElementById('wsStatusBox');
+                st2.style.display = 'block';
+                st2.style.color = '#4ade80';
+                st2.style.borderColor = '#10b981';
+                st2.innerHTML = '✓ Google Forms Quiz Script generated! Click <strong>Copy & Open Platform Now</strong>, paste into Google Apps Script (<code>script.new</code>), and click <strong>Run</strong>.';
               }
             });
 
@@ -1030,7 +1163,7 @@
               var txt = document.getElementById('wsOutputBox').value;
               if (!txt) {
                 document.getElementById('wsGenerateBtn').click();
-                txt = document.getElementById('wsOutputBox').value;
+                return;
               }
               if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {});
               if (wsMode === 'docs') {
@@ -1057,7 +1190,7 @@
                 dock.style.cssText = 'display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; margin-top:6px; padding-top:6px; border-top:1px solid rgba(34,211,238,0.2);';
 
                 var apps = [
-                  { label: '📄 Docs', title: 'Write Q&A in Google Docs', action: function () { openWorkspaceGenerator('docs', ''); } },
+                  { label: '📄 Docs', title: 'Write Paragraph / Q&A in Google Docs', action: function () { openWorkspaceGenerator('docs', ''); } },
                   { label: '📋 Forms', title: 'Create Google Form Quiz', action: function () { openWorkspaceGenerator('forms', ''); } },
                   { label: '🎯 Quiz', title: 'Open Live Quiz Studio', action: function () { openQuizStudio({ title: 'The Little Prince — Live Quiz', questions: getFallbackBankForTopic('little prince', 15) }); } },
                   { label: '🎮 Game', title: 'Play Trivia & Letter Challenge', action: function () {
@@ -1266,19 +1399,13 @@
               if (/google\s*forms?/i.test(rawQuery) && /(make|create|quiz|quizz)/i.test(rawQuery)) {
                 var gfTopic = rawQuery.replace(/.*(?:of|on|about)\s+/i, '').trim() || 'The Little Prince';
                 openWorkspaceGenerator('forms', gfTopic);
-                replaceLatestJarvisBubble('📋 I opened the Google Forms Quiz Builder for "' + gfTopic + '"! Click Copy & Open Platform Now to launch it in Google Forms.');
-                bypassInterceptOnce = true;
-                submitReactChat(inputEl);
-                setTimeout(function () { bypassInterceptOnce = false; }, 150);
+                document.getElementById('wsGenerateBtn').click();
                 return;
               }
-              if (/google\s*docs?/i.test(rawQuery) && /(write|create|questions|answer)/i.test(rawQuery)) {
-                var gdTopic = rawQuery.replace(/.*(?:of|on|about)\s+/i, '').trim() || 'The Little Prince';
+              if (/google\s*docs?/i.test(rawQuery)) {
+                var gdTopic = rawQuery.replace(/.*(?:in\s+google\s+docs?|write|about|on|of)\s+/i, '').trim() || rawQuery;
                 openWorkspaceGenerator('docs', gdTopic);
-                replaceLatestJarvisBubble('📄 I prepared your Questions & Answers worksheet for Google Docs! Click Copy & Open Platform Now to paste it straight into your new Google Doc.');
-                bypassInterceptOnce = true;
-                submitReactChat(inputEl);
-                setTimeout(function () { bypassInterceptOnce = false; }, 150);
+                document.getElementById('wsGenerateBtn').click();
                 return;
               }
 
@@ -1410,6 +1537,11 @@
                 if (e.key === 'Enter' && !e.shiftKey) {
                   var el = document.activeElement;
                   if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.value.trim()) {
+                    if (el.id === 'wsTopicInput') {
+                      e.preventDefault();
+                      document.getElementById('wsGenerateBtn').click();
+                      return;
+                    }
                     e.preventDefault();
                     e.stopImmediatePropagation();
                     handleUserMessageSubmit(el);
