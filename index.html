@@ -1998,7 +1998,7 @@
       <button id="wsAddDividerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#cbd5e1; font-weight:700; font-size:12px; cursor:pointer;">— Section Line</button>
     </div>
 
-    <!-- Status Alert for Google Drive / Download -->
+    <!-- Status Alert -->
     <div id="wsEditorAlert" style="display:none; padding:8px 12px; border-radius:8px; background:rgba(16,185,129,0.15); border:1px solid #10b981; color:#4ade80; font-size:12px; font-weight:700; margin-bottom:10px;"></div>
 
     <!-- Clean White Paper Editable Sheet (Like Google Docs) -->
@@ -2037,7 +2037,6 @@
       modal.style.display = 'none';
     });
 
-    // Formatting buttons (Bold, Italic, Underline)
     document.querySelectorAll('[data-ws-cmd]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         paper.focus();
@@ -2045,7 +2044,6 @@
       });
     });
 
-    // Insert new Question block
     document.getElementById('wsAddQuestionBtn').addEventListener('click', function () {
       paper.focus();
       var div = document.createElement('div');
@@ -2055,7 +2053,6 @@
       paper.scrollTop = paper.scrollHeight;
     });
 
-    // Insert Answer block
     document.getElementById('wsAddAnswerBtn').addEventListener('click', function () {
       paper.focus();
       var div = document.createElement('div');
@@ -2066,7 +2063,6 @@
       paper.scrollTop = paper.scrollHeight;
     });
 
-    // Insert Section Divider
     document.getElementById('wsAddDividerBtn').addEventListener('click', function () {
       paper.focus();
       var hr = document.createElement('hr');
@@ -2077,10 +2073,7 @@
     });
 
     function escapeHtml(str) {
-      return (str || '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>');
+      return (str || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
     }
 
     function escapeXml(str) {
@@ -2092,11 +2085,9 @@
         .replace(/'/g, ''');
     }
 
-    // Build a genuine, valid Office Open XML (.docx) Blob that Google Drive & Word open cleanly
+    // Build genuine Office Open XML (.docx) Blob
     function buildGenuineDocxBlob(plainText) {
-      if (!window.JSZip) {
-        return Promise.reject('JSZip not loaded');
-      }
+      if (!window.JSZip) return Promise.reject('JSZip loading');
       var zip = new window.JSZip();
 
       var contentTypesXml =
@@ -2120,25 +2111,16 @@
           var rPr = isTitle
             ? '<w:rPr><w:b/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>'
             : '<w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>';
-          return (
-            '<w:p>' +
-              '<w:r>' +
-                rPr +
-                '<w:t xml:space="preserve">' + escapeXml(line) + '</w:t>' +
-              '</w:r>' +
-            '</w:p>'
-          );
+          return '<w:p><w:r>' + rPr + '<w:t xml:space="preserve">' + escapeXml(line) + '</w:t></w:r></w:p>';
         })
         .join('');
 
       var documentXml =
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
-          '<w:body>' +
-            paragraphsXml +
-            '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>' +
-          '</w:body>' +
-        '</w:document>';
+        '<w:body>' + paragraphsXml +
+        '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>' +
+        '</w:body></w:document>';
 
       zip.file('[Content_Types].xml', contentTypesXml);
       zip.folder('_rels').file('.rels', relsXml);
@@ -2166,7 +2148,6 @@
       modal.style.display = 'flex';
     }
 
-    // 1. Download Valid .DOCX Worksheet
     document.getElementById('wsDownloadDocxBtn').addEventListener('click', function () {
       var text = paper.innerText || '';
       buildGenuineDocxBlob(text)
@@ -2178,17 +2159,13 @@
           showEditorAlert('✓ Downloaded valid <strong>.DOCX</strong> file! Opens cleanly in Microsoft Word, Google Docs, and Google Drive.');
         })
         .catch(function () {
-          showEditorAlert('⚠ Please wait 1 second for document engine to finish loading and click again.');
+          showEditorAlert('⚠ Please wait 1 second and click again.');
         });
     });
 
-    // 2. Save in Google Drive (Downloads valid .DOCX + Copies to Clipboard + Opens Google Drive / Docs)
     document.getElementById('wsSaveGoogleDriveBtn').addEventListener('click', function () {
       var text = paper.innerText || '';
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).catch(function () {});
-      }
-
+      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
       buildGenuineDocxBlob(text)
         .then(function (blob) {
           var filename = 'JARVIS-Worksheet-' + Date.now() + '.docx';
@@ -2196,10 +2173,7 @@
           a.href = URL.createObjectURL(blob);
           a.download = filename;
           a.click();
-
-          showEditorAlert(
-            '✓ <strong>' + filename + '</strong> saved & copied! Opening Google Drive — drag the file into Drive or press <strong>Ctrl+V</strong> inside a new Google Doc.'
-          );
+          showEditorAlert('✓ <strong>' + filename + '</strong> saved & copied! Opening Google Drive — drop the file into Drive or press <strong>Ctrl+V</strong> inside a Google Doc.');
           window.open('https://drive.google.com/drive/my-drive', '_blank');
         })
         .catch(function () {
@@ -2207,37 +2181,25 @@
         });
     });
 
-    // 3. Download as High-Resolution PNG Image
     document.getElementById('wsDownloadImgBtn').addEventListener('click', function () {
       var text = paper.innerText || '';
       var rawLines = text.split('\n');
-      var width = 1100;
-      var padding = 60;
-      var maxLineWidth = width - padding * 2;
-      var lineHeight = 32;
+      var width = 1100, padding = 60, maxLineWidth = width - padding * 2, lineHeight = 32;
 
       var measureCanvas = document.createElement('canvas');
       var mCtx = measureCanvas.getContext('2d');
-      mCtx.font = '22px Segoe UI, Arial, sans-serif';
-
       var wrappedLines = [];
       rawLines.forEach(function (line, idx) {
-        if (!line.trim()) {
-          wrappedLines.push({ text: '', bold: false });
-          return;
-        }
+        if (!line.trim()) { wrappedLines.push({ text: '', bold: false }); return; }
         var isHeader = idx === 0;
         mCtx.font = isHeader ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
-        var words = line.split(' ');
-        var current = '';
+        var words = line.split(' '), current = '';
         words.forEach(function (w) {
           var test = current ? current + ' ' + w : w;
           if (mCtx.measureText(test).width > maxLineWidth) {
             wrappedLines.push({ text: current, bold: isHeader });
             current = w;
-          } else {
-            current = test;
-          }
+          } else { current = test; }
         });
         if (current) wrappedLines.push({ text: current, bold: isHeader });
       });
@@ -2278,7 +2240,6 @@
       showEditorAlert('✓ Downloaded high-resolution <strong>.PNG</strong> worksheet image!');
     });
 
-    // 4. Save PDF / Print
     document.getElementById('wsPrintPdfBtn').addEventListener('click', function () {
       var win = window.open('', '_blank');
       if (!win) return;
@@ -2291,47 +2252,57 @@
       win.document.close();
     });
 
-    // Inject Download / Edit Worksheet button next to Copy & Read on every JARVIS message
+    // Robustly find the exact header row containing Copy & Read buttons on every JARVIS card
     function injectDownloadButtonOnMessages() {
       var root = document.getElementById('root');
       if (!root) return;
 
-      var jarvisBadges = Array.from(root.querySelectorAll('div, span')).filter(function (el) {
+      var jarvisLabels = Array.from(root.querySelectorAll('div, span')).filter(function (el) {
         return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
       });
 
-      jarvisBadges.forEach(function (badge) {
-        var headerRow = badge.parentElement;
+      jarvisLabels.forEach(function (labelEl) {
+        // Climb up max 4 levels to find the header bar that holds the existing Copy & Read buttons
+        var headerRow = labelEl.parentElement;
+        for (var i = 0; i < 4 && headerRow; i++) {
+          if (headerRow.querySelectorAll('button').length >= 1) break;
+          headerRow = headerRow.parentElement;
+        }
         if (!headerRow || headerRow.querySelector('.jarvis-ws-dl-btn')) return;
 
-        var actionContainer = headerRow.querySelector('div:last-child') || headerRow;
-        var messageCard = headerRow.parentElement;
-        if (!messageCard) return;
+        var existingBtns = headerRow.querySelectorAll('button');
+        var btnParent = existingBtns.length > 0 ? existingBtns[existingBtns.length - 1].parentElement : headerRow;
+
+        // Climb to the full message bubble container
+        var messageBubble = headerRow.parentElement;
+        if (!messageBubble) return;
 
         var dlBtn = document.createElement('button');
         dlBtn.type = 'button';
         dlBtn.className = 'jarvis-ws-dl-btn';
         dlBtn.title = 'Edit in Worksheet Mode & Download (.DOCX / Google Drive / Image)';
-        dlBtn.innerHTML = '⬇';
+        dlBtn.textContent = '⬇';
         dlBtn.style.cssText =
-          'margin-left:6px; padding:2px 7px; border-radius:6px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-size:11px; font-weight:800; cursor:pointer; line-height:1.2;';
+          'display:inline-flex; align-items:center; justify-content:center; margin-left:6px; padding:2px 7px; border-radius:6px; border:1px solid rgba(34,211,238,0.55); background:rgba(34,211,238,0.16); color:#22d3ee; font-size:12px; font-weight:800; cursor:pointer; line-height:1.2;';
 
         dlBtn.addEventListener('click', function (e) {
+          e.preventDefault();
           e.stopPropagation();
-          var clone = messageCard.cloneNode(true);
-          var firstChild = clone.firstElementChild;
-          if (firstChild && /JARVIS/.test(firstChild.textContent || '')) {
-            firstChild.remove();
+          var clone = messageBubble.cloneNode(true);
+          // Remove header row from cloned text so only the worksheet content is extracted
+          var firstRow = clone.firstElementChild;
+          if (firstRow && /JARVIS/.test(firstRow.textContent || '')) {
+            firstRow.remove();
           }
           var cleanText = (clone.innerText || clone.textContent || '').trim();
           openWorksheetFromMessageText(cleanText);
         });
 
-        actionContainer.appendChild(dlBtn);
+        btnParent.appendChild(dlBtn);
       });
     }
 
-    setInterval(injectDownloadButtonOnMessages, 700);
+    setInterval(injectDownloadButtonOnMessages, 500);
   })();
 </script>
   </body>
