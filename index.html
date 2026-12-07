@@ -1973,5 +1973,260 @@
     );
   })();
 </script>
+    <!-- EDITABLE WORKSHEET STUDIO & IMAGE/DOC EXPORTER MODAL -->
+<div id="jarvisWorksheetEditorModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,8,19,0.92); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
+  <div style="width:min(820px, 96vw); background:#061224; border:1px solid rgba(34,211,238,0.55); border-radius:18px; padding:20px; color:#f1f5f9; box-shadow:0 24px 80px rgba(0,0,0,0.95); max-height:92vh; display:flex; flex-direction:column;">
+    <!-- Header -->
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(34,211,238,0.25); padding-bottom:10px; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
+      <div>
+        <div style="font-size:10px; font-weight:800; color:#22d3ee; letter-spacing:0.06em;">📄 JARVIS WORKSHEET & DOCUMENT STUDIO</div>
+        <h3 style="margin:2px 0 0; font-size:17px; color:#fff;">Edit Worksheet (Google Docs Mode) & Download</h3>
+      </div>
+      <button id="closeWsEditorModalBtn" type="button" style="background:rgba(148,163,184,0.18); border:none; border-radius:8px; color:#cbd5e1; padding:6px 11px; cursor:pointer; font-weight:700;">✕</button>
+    </div>
+
+    <!-- Google Docs-Style Quick Toolbar -->
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; padding:8px; border-radius:10px; background:#020813; border:1px solid rgba(34,211,238,0.3);">
+      <button type="button" data-ws-cmd="bold" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; font-weight:800; font-size:12px; cursor:pointer;">B</button>
+      <button type="button" data-ws-cmd="italic" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; font-style:italic; font-size:12px; cursor:pointer;">I</button>
+      <button type="button" data-ws-cmd="underline" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; text-decoration:underline; font-size:12px; cursor:pointer;">U</button>
+      <button id="wsAddQuestionBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid rgba(34,211,238,0.5); background:rgba(34,211,238,0.14); color:#22d3ee; font-weight:700; font-size:12px; cursor:pointer;">➕ Add Question</button>
+      <button id="wsAddAnswerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid rgba(16,185,129,0.5); background:rgba(16,185,129,0.14); color:#4ade80; font-weight:700; font-size:12px; cursor:pointer;">✓ Add Answer Key</button>
+      <button id="wsAddDividerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#cbd5e1; font-weight:700; font-size:12px; cursor:pointer;">— Section Line</button>
+    </div>
+
+    <!-- Clean White Paper Editable Sheet (Like Google Docs) -->
+    <div id="wsPaperSheet" contenteditable="true" spellcheck="true" style="flex:1; min-height:290px; max-height:52vh; overflow-y:auto; background:#ffffff; color:#0f172a; border-radius:10px; padding:28px 32px; font-family:'Segoe UI',Arial,sans-serif; font-size:14px; line-height:1.65; outline:none; box-shadow:inset 0 0 0 1px #cbd5e1; white-space:pre-wrap;"></div>
+
+    <!-- Bottom Export Buttons -->
+    <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+      <button id="wsDownloadDocBtn" type="button" style="flex:1; min-width:190px; padding:11px 14px; border-radius:10px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:800; font-size:12.5px; cursor:pointer;">
+        📄 Download as Worksheet (.DOC)
+      </button>
+      <button id="wsDownloadImgBtn" type="button" style="flex:1; min-width:190px; padding:11px 14px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:12.5px; cursor:pointer;">
+        🖼️ Download as Image (.PNG)
+      </button>
+      <button id="wsPrintPdfBtn" type="button" style="padding:11px 14px; border-radius:10px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-weight:800; font-size:12.5px; cursor:pointer;">
+        🖨️ Save PDF / Print
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var modal = document.getElementById('jarvisWorksheetEditorModal');
+    var paper = document.getElementById('wsPaperSheet');
+
+    document.getElementById('closeWsEditorModalBtn').addEventListener('click', function () {
+      modal.style.display = 'none';
+    });
+
+    // Formatting buttons (Bold, Italic, Underline)
+    document.querySelectorAll('[data-ws-cmd]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        paper.focus();
+        document.execCommand(btn.getAttribute('data-ws-cmd'), false, null);
+      });
+    });
+
+    // Insert new Question block at cursor or bottom
+    document.getElementById('wsAddQuestionBtn').addEventListener('click', function () {
+      paper.focus();
+      var div = document.createElement('div');
+      div.style.marginTop = '12px';
+      div.innerHTML = '<strong>New Question:</strong> Write your question here... <em>(Marks: 5)</em><br/>Answer space: _________________________________________________';
+      paper.appendChild(div);
+      paper.scrollTop = paper.scrollHeight;
+    });
+
+    // Insert Answer block
+    document.getElementById('wsAddAnswerBtn').addEventListener('click', function () {
+      paper.focus();
+      var div = document.createElement('div');
+      div.style.marginTop = '8px';
+      div.style.color = '#065f46';
+      div.innerHTML = '<strong>✓ Answer:</strong> Type the solution or marking scheme here...';
+      paper.appendChild(div);
+      paper.scrollTop = paper.scrollHeight;
+    });
+
+    // Insert Section Divider
+    document.getElementById('wsAddDividerBtn').addEventListener('click', function () {
+      paper.focus();
+      var hr = document.createElement('hr');
+      hr.style.border = 'none';
+      hr.style.borderTop = '1px solid #94a3b8';
+      hr.style.margin = '14px 0';
+      paper.appendChild(hr);
+    });
+
+    // Open Worksheet Studio populated with the exact JARVIS message text
+    function openWorksheetFromMessageText(rawText) {
+      var lines = (rawText || '').trim().split('\n');
+      var title = lines[0] || 'JARVIS Worksheet';
+      var body = lines.slice(1).join('\n').trim();
+
+      paper.innerHTML =
+        '<div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">' +
+          '<div style="font-size:20px; font-weight:800; color:#0f172a;">' + escapeHtml(title) + '</div>' +
+          '<div style="font-size:12px; color:#475569; margin-top:4px;">Name: _______________________    Date: _______________    Score: _______</div>' +
+        '</div>' +
+        '<div>' + escapeHtml(body || title).replace(/\n/g, '<br/>') + '</div>';
+
+      modal.style.display = 'flex';
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>');
+    }
+
+    // 1. Download as Editable Word Worksheet (.doc)
+    document.getElementById('wsDownloadDocBtn').addEventListener('click', function () {
+      var htmlDoc =
+        '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+        '<head><meta charset="utf-8"><title>JARVIS Worksheet</title></head>' +
+        '<body style="font-family:Arial,sans-serif;line-height:1.6;padding:24px;">' +
+        paper.innerHTML +
+        '</body></html>';
+      var blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'JARVIS-Worksheet-' + Date.now() + '.doc';
+      a.click();
+    });
+
+    // 2. Download as High-Resolution PNG Image (Renders the edited worksheet cleanly onto a canvas)
+    document.getElementById('wsDownloadImgBtn').addEventListener('click', function () {
+      var text = paper.innerText || '';
+      var rawLines = text.split('\n');
+      var width = 1100;
+      var padding = 60;
+      var maxLineWidth = width - padding * 2;
+      var lineHeight = 32;
+
+      var measureCanvas = document.createElement('canvas');
+      var mCtx = measureCanvas.getContext('2d');
+      mCtx.font = '22px Segoe UI, Arial, sans-serif';
+
+      var wrappedLines = [];
+      rawLines.forEach(function (line, idx) {
+        if (!line.trim()) {
+          wrappedLines.push({ text: '', bold: false });
+          return;
+        }
+        var isHeader = idx === 0;
+        mCtx.font = isHeader ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
+        var words = line.split(' ');
+        var current = '';
+        words.forEach(function (w) {
+          var test = current ? current + ' ' + w : w;
+          if (mCtx.measureText(test).width > maxLineWidth) {
+            wrappedLines.push({ text: current, bold: isHeader });
+            current = w;
+          } else {
+            current = test;
+          }
+        });
+        if (current) wrappedLines.push({ text: current, bold: isHeader });
+      });
+
+      var height = Math.max(700, padding * 2 + wrappedLines.length * lineHeight + 50);
+      var canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      var ctx = canvas.getContext('2d');
+
+      // White worksheet background with subtle border
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(24, 24, width - 48, height - 48);
+
+      var y = padding + 20;
+      wrappedLines.forEach(function (item) {
+        ctx.fillStyle = item.bold ? '#0f172a' : '#1e293b';
+        ctx.font = item.bold ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
+        ctx.fillText(item.text, padding, y);
+        if (item.bold) {
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(padding, y + 12);
+          ctx.lineTo(width - padding, y + 12);
+          ctx.stroke();
+          y += 16;
+        }
+        y += lineHeight;
+      });
+
+      var link = document.createElement('a');
+      link.download = 'JARVIS-Worksheet-' + Date.now() + '.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    // 3. Save PDF / Print
+    document.getElementById('wsPrintPdfBtn').addEventListener('click', function () {
+      var win = window.open('', '_blank');
+      if (!win) return;
+      win.document.write(
+        '<html><head><title>JARVIS Worksheet</title></head>' +
+        '<body style="font-family:Arial,sans-serif;padding:32px;line-height:1.6;">' +
+        paper.innerHTML +
+        '<script>window.onload=function(){window.print();};<\/script></body></html>'
+      );
+      win.document.close();
+    });
+
+    // Automatically inject the Download / Edit Worksheet button next to Copy & Read on every JARVIS message
+    function injectDownloadButtonOnMessages() {
+      var root = document.getElementById('root');
+      if (!root) return;
+
+      var jarvisBadges = Array.from(root.querySelectorAll('div, span')).filter(function (el) {
+        return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
+      });
+
+      jarvisBadges.forEach(function (badge) {
+        var headerRow = badge.parentElement;
+        if (!headerRow || headerRow.querySelector('.jarvis-ws-dl-btn')) return;
+
+        // Find the action icons container (where Copy & Read buttons live)
+        var actionContainer = headerRow.querySelector('div:last-child') || headerRow;
+        var messageCard = headerRow.parentElement;
+        if (!messageCard) return;
+
+        var dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'jarvis-ws-dl-btn';
+        dlBtn.title = 'Edit in Worksheet Mode & Download (.DOC / Image)';
+        dlBtn.innerHTML = '⬇';
+        dlBtn.style.cssText =
+          'margin-left:6px; padding:2px 7px; border-radius:6px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-size:11px; font-weight:800; cursor:pointer; line-height:1.2;';
+
+        dlBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          // Extract clean message body excluding the "JARVIS" header row
+          var clone = messageCard.cloneNode(true);
+          var firstChild = clone.firstElementChild;
+          if (firstChild && /JARVIS/.test(firstChild.textContent || '')) {
+            firstChild.remove();
+          }
+          var cleanText = (clone.innerText || clone.textContent || '').trim();
+          openWorksheetFromMessageText(cleanText);
+        });
+
+        actionContainer.appendChild(dlBtn);
+      });
+    }
+
+    setInterval(injectDownloadButtonOnMessages, 700);
+  })();
+</script>
   </body>
 </html>
