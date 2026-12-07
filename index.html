@@ -1973,14 +1973,17 @@
     );
   })();
 </script>
-    <!-- EDITABLE WORKSHEET STUDIO & IMAGE/DOC EXPORTER MODAL -->
+    <!-- JSZip for generating genuine, 100% valid .DOCX Office Open XML files -->
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+<!-- EDITABLE WORKSHEET STUDIO & REAL .DOCX / IMAGE / GOOGLE DRIVE EXPORTER MODAL -->
 <div id="jarvisWorksheetEditorModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,8,19,0.92); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
-  <div style="width:min(820px, 96vw); background:#061224; border:1px solid rgba(34,211,238,0.55); border-radius:18px; padding:20px; color:#f1f5f9; box-shadow:0 24px 80px rgba(0,0,0,0.95); max-height:92vh; display:flex; flex-direction:column;">
+  <div style="width:min(840px, 96vw); background:#061224; border:1px solid rgba(34,211,238,0.55); border-radius:18px; padding:20px; color:#f1f5f9; box-shadow:0 24px 80px rgba(0,0,0,0.95); max-height:92vh; display:flex; flex-direction:column;">
     <!-- Header -->
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(34,211,238,0.25); padding-bottom:10px; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
       <div>
         <div style="font-size:10px; font-weight:800; color:#22d3ee; letter-spacing:0.06em;">📄 JARVIS WORKSHEET & DOCUMENT STUDIO</div>
-        <h3 style="margin:2px 0 0; font-size:17px; color:#fff;">Edit Worksheet (Google Docs Mode) & Download</h3>
+        <h3 style="margin:2px 0 0; font-size:17px; color:#fff;">Edit Worksheet (Google Docs Mode) & Export</h3>
       </div>
       <button id="closeWsEditorModalBtn" type="button" style="background:rgba(148,163,184,0.18); border:none; border-radius:8px; color:#cbd5e1; padding:6px 11px; cursor:pointer; font-weight:700;">✕</button>
     </div>
@@ -1995,18 +1998,24 @@
       <button id="wsAddDividerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#cbd5e1; font-weight:700; font-size:12px; cursor:pointer;">— Section Line</button>
     </div>
 
+    <!-- Status Alert for Google Drive / Download -->
+    <div id="wsEditorAlert" style="display:none; padding:8px 12px; border-radius:8px; background:rgba(16,185,129,0.15); border:1px solid #10b981; color:#4ade80; font-size:12px; font-weight:700; margin-bottom:10px;"></div>
+
     <!-- Clean White Paper Editable Sheet (Like Google Docs) -->
-    <div id="wsPaperSheet" contenteditable="true" spellcheck="true" style="flex:1; min-height:290px; max-height:52vh; overflow-y:auto; background:#ffffff; color:#0f172a; border-radius:10px; padding:28px 32px; font-family:'Segoe UI',Arial,sans-serif; font-size:14px; line-height:1.65; outline:none; box-shadow:inset 0 0 0 1px #cbd5e1; white-space:pre-wrap;"></div>
+    <div id="wsPaperSheet" contenteditable="true" spellcheck="true" style="flex:1; min-height:280px; max-height:50vh; overflow-y:auto; background:#ffffff; color:#0f172a; border-radius:10px; padding:28px 32px; font-family:'Segoe UI',Arial,sans-serif; font-size:14px; line-height:1.65; outline:none; box-shadow:inset 0 0 0 1px #cbd5e1; white-space:pre-wrap;"></div>
 
     <!-- Bottom Export Buttons -->
-    <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
-      <button id="wsDownloadDocBtn" type="button" style="flex:1; min-width:190px; padding:11px 14px; border-radius:10px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:800; font-size:12.5px; cursor:pointer;">
-        📄 Download as Worksheet (.DOC)
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-top:12px;">
+      <button id="wsDownloadDocxBtn" type="button" style="padding:11px 12px; border-radius:10px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">
+        📄 Download Worksheet (.DOCX)
       </button>
-      <button id="wsDownloadImgBtn" type="button" style="flex:1; min-width:190px; padding:11px 14px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:12.5px; cursor:pointer;">
+      <button id="wsSaveGoogleDriveBtn" type="button" style="padding:11px 12px; border-radius:10px; border:none; background:linear-gradient(135deg,#eab308,#f97316); color:#020813; font-weight:800; font-size:12px; cursor:pointer;">
+        ☁️ Save in Google Drive
+      </button>
+      <button id="wsDownloadImgBtn" type="button" style="padding:11px 12px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">
         🖼️ Download as Image (.PNG)
       </button>
-      <button id="wsPrintPdfBtn" type="button" style="padding:11px 14px; border-radius:10px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-weight:800; font-size:12.5px; cursor:pointer;">
+      <button id="wsPrintPdfBtn" type="button" style="padding:11px 12px; border-radius:10px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-weight:800; font-size:12px; cursor:pointer;">
         🖨️ Save PDF / Print
       </button>
     </div>
@@ -2017,6 +2026,12 @@
   (function () {
     var modal = document.getElementById('jarvisWorksheetEditorModal');
     var paper = document.getElementById('wsPaperSheet');
+    var alertBox = document.getElementById('wsEditorAlert');
+
+    function showEditorAlert(msg) {
+      alertBox.style.display = 'block';
+      alertBox.innerHTML = msg;
+    }
 
     document.getElementById('closeWsEditorModalBtn').addEventListener('click', function () {
       modal.style.display = 'none';
@@ -2030,7 +2045,7 @@
       });
     });
 
-    // Insert new Question block at cursor or bottom
+    // Insert new Question block
     document.getElementById('wsAddQuestionBtn').addEventListener('click', function () {
       paper.focus();
       var div = document.createElement('div');
@@ -2061,11 +2076,85 @@
       paper.appendChild(hr);
     });
 
-    // Open Worksheet Studio populated with the exact JARVIS message text
+    function escapeHtml(str) {
+      return (str || '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>');
+    }
+
+    function escapeXml(str) {
+      return (str || '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
+    }
+
+    // Build a genuine, valid Office Open XML (.docx) Blob that Google Drive & Word open cleanly
+    function buildGenuineDocxBlob(plainText) {
+      if (!window.JSZip) {
+        return Promise.reject('JSZip not loaded');
+      }
+      var zip = new window.JSZip();
+
+      var contentTypesXml =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+        '</Types>';
+
+      var relsXml =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+        '</Relationships>';
+
+      var lines = (plainText || '').split(/\r?\n/);
+      var paragraphsXml = lines
+        .map(function (line, idx) {
+          var isTitle = idx === 0 && line.trim().length > 0;
+          var rPr = isTitle
+            ? '<w:rPr><w:b/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>'
+            : '<w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>';
+          return (
+            '<w:p>' +
+              '<w:r>' +
+                rPr +
+                '<w:t xml:space="preserve">' + escapeXml(line) + '</w:t>' +
+              '</w:r>' +
+            '</w:p>'
+          );
+        })
+        .join('');
+
+      var documentXml =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+          '<w:body>' +
+            paragraphsXml +
+            '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>' +
+          '</w:body>' +
+        '</w:document>';
+
+      zip.file('[Content_Types].xml', contentTypesXml);
+      zip.folder('_rels').file('.rels', relsXml);
+      zip.folder('word').file('document.xml', documentXml);
+
+      return zip.generateAsync({
+        type: 'blob',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+    }
+
     function openWorksheetFromMessageText(rawText) {
       var lines = (rawText || '').trim().split('\n');
       var title = lines[0] || 'JARVIS Worksheet';
       var body = lines.slice(1).join('\n').trim();
+      alertBox.style.display = 'none';
 
       paper.innerHTML =
         '<div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">' +
@@ -2077,29 +2166,48 @@
       modal.style.display = 'flex';
     }
 
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>');
-    }
-
-    // 1. Download as Editable Word Worksheet (.doc)
-    document.getElementById('wsDownloadDocBtn').addEventListener('click', function () {
-      var htmlDoc =
-        '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-        '<head><meta charset="utf-8"><title>JARVIS Worksheet</title></head>' +
-        '<body style="font-family:Arial,sans-serif;line-height:1.6;padding:24px;">' +
-        paper.innerHTML +
-        '</body></html>';
-      var blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'JARVIS-Worksheet-' + Date.now() + '.doc';
-      a.click();
+    // 1. Download Valid .DOCX Worksheet
+    document.getElementById('wsDownloadDocxBtn').addEventListener('click', function () {
+      var text = paper.innerText || '';
+      buildGenuineDocxBlob(text)
+        .then(function (blob) {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'JARVIS-Worksheet-' + Date.now() + '.docx';
+          a.click();
+          showEditorAlert('✓ Downloaded valid <strong>.DOCX</strong> file! Opens cleanly in Microsoft Word, Google Docs, and Google Drive.');
+        })
+        .catch(function () {
+          showEditorAlert('⚠ Please wait 1 second for document engine to finish loading and click again.');
+        });
     });
 
-    // 2. Download as High-Resolution PNG Image (Renders the edited worksheet cleanly onto a canvas)
+    // 2. Save in Google Drive (Downloads valid .DOCX + Copies to Clipboard + Opens Google Drive / Docs)
+    document.getElementById('wsSaveGoogleDriveBtn').addEventListener('click', function () {
+      var text = paper.innerText || '';
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).catch(function () {});
+      }
+
+      buildGenuineDocxBlob(text)
+        .then(function (blob) {
+          var filename = 'JARVIS-Worksheet-' + Date.now() + '.docx';
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          a.click();
+
+          showEditorAlert(
+            '✓ <strong>' + filename + '</strong> saved & copied! Opening Google Drive — drag the file into Drive or press <strong>Ctrl+V</strong> inside a new Google Doc.'
+          );
+          window.open('https://drive.google.com/drive/my-drive', '_blank');
+        })
+        .catch(function () {
+          window.open('https://docs.google.com/document/create', '_blank');
+        });
+    });
+
+    // 3. Download as High-Resolution PNG Image
     document.getElementById('wsDownloadImgBtn').addEventListener('click', function () {
       var text = paper.innerText || '';
       var rawLines = text.split('\n');
@@ -2140,7 +2248,6 @@
       canvas.height = height;
       var ctx = canvas.getContext('2d');
 
-      // White worksheet background with subtle border
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, width, height);
       ctx.strokeStyle = '#cbd5e1';
@@ -2168,9 +2275,10 @@
       link.download = 'JARVIS-Worksheet-' + Date.now() + '.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
+      showEditorAlert('✓ Downloaded high-resolution <strong>.PNG</strong> worksheet image!');
     });
 
-    // 3. Save PDF / Print
+    // 4. Save PDF / Print
     document.getElementById('wsPrintPdfBtn').addEventListener('click', function () {
       var win = window.open('', '_blank');
       if (!win) return;
@@ -2183,7 +2291,7 @@
       win.document.close();
     });
 
-    // Automatically inject the Download / Edit Worksheet button next to Copy & Read on every JARVIS message
+    // Inject Download / Edit Worksheet button next to Copy & Read on every JARVIS message
     function injectDownloadButtonOnMessages() {
       var root = document.getElementById('root');
       if (!root) return;
@@ -2196,7 +2304,6 @@
         var headerRow = badge.parentElement;
         if (!headerRow || headerRow.querySelector('.jarvis-ws-dl-btn')) return;
 
-        // Find the action icons container (where Copy & Read buttons live)
         var actionContainer = headerRow.querySelector('div:last-child') || headerRow;
         var messageCard = headerRow.parentElement;
         if (!messageCard) return;
@@ -2204,14 +2311,13 @@
         var dlBtn = document.createElement('button');
         dlBtn.type = 'button';
         dlBtn.className = 'jarvis-ws-dl-btn';
-        dlBtn.title = 'Edit in Worksheet Mode & Download (.DOC / Image)';
+        dlBtn.title = 'Edit in Worksheet Mode & Download (.DOCX / Google Drive / Image)';
         dlBtn.innerHTML = '⬇';
         dlBtn.style.cssText =
           'margin-left:6px; padding:2px 7px; border-radius:6px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-size:11px; font-weight:800; cursor:pointer; line-height:1.2;';
 
         dlBtn.addEventListener('click', function (e) {
           e.stopPropagation();
-          // Extract clean message body excluding the "JARVIS" header row
           var clone = messageCard.cloneNode(true);
           var firstChild = clone.firstElementChild;
           if (firstChild && /JARVIS/.test(firstChild.textContent || '')) {
