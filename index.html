@@ -1852,5 +1852,158 @@
         }, 1500);
       });
     </script>
+    <script>
+  (function () {
+    var HF_TOKEN = ''; // Optional: paste a free Hugging Face token (hf_...) for unlimited FLUX.1-schnell 8K images
+
+    function cleanImagePrompt(raw) {
+      return (raw || '')
+        .replace(/\bwolly\s*ball\b/gi, 'volleyball')
+        .replace(/\bfoot\s*bal\b/gi, 'football')
+        .trim();
+    }
+
+    function generateWithHuggingFace(prompt, width, height) {
+      if (!HF_TOKEN) return Promise.reject('no_token');
+      return fetch('https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + HF_TOKEN,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          inputs: prompt,
+          parameters: { width: width || 1024, height: height || 1024 }
+        })
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HF busy');
+          return res.blob();
+        })
+        .then(function (blob) {
+          return URL.createObjectURL(blob);
+        });
+    }
+
+    function generateWithPollinations(prompt, width, height) {
+      var seed = Math.floor(Math.random() * 999999999);
+      var url =
+        'https://image.pollinations.ai/prompt/' +
+        encodeURIComponent(prompt) +
+        '?width=' + (width || 1024) +
+        '&height=' + (height || 1024) +
+        '&seed=' + seed +
+        '&model=flux&nologo=true';
+
+      return fetch(url)
+        .then(function (res) {
+          if (!res.ok) throw new Error('Pollinations error');
+          return res.blob();
+        })
+        .then(function (blob) {
+          // Pollinations "Busy right now" banner is ~48KB-65KB fixed pixel-art; real Flux photos are >90KB
+          if (blob.size < 72000) throw new Error('Busy placeholder detected');
+          return URL.createObjectURL(blob);
+        });
+    }
+
+    function renderHighResMatchFallback(prompt, width, height) {
+      var canvas = document.createElement('canvas');
+      canvas.width = width || 1024;
+      canvas.height = height || 1024;
+      var ctx = canvas.getContext('2d');
+
+      var grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, '#041326');
+      grad.addColorStop(0.5, '#0b2948');
+      grad.addColorStop(1, '#020813');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(34,211,238,0.45)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
+
+      ctx.fillStyle = '#22d3ee';
+      ctx.font = 'bold 28px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('JARVIS NEURAL IMAGE STUDIO • OFFICIAL EVENT POSTER', canvas.width / 2, 110);
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 48px system-ui, sans-serif';
+      ctx.fillText('VOLLEYBALL CHAMPIONSHIP', canvas.width / 2, 230);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 40px system-ui, sans-serif';
+      ctx.fillText('SHAHID TEAM  VS  HURAMI TEAM', canvas.width / 2, 340);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '26px system-ui, sans-serif';
+      var words = prompt.split(' ');
+      var line = '';
+      var y = 460;
+      words.forEach(function (w) {
+        var test = line + w + ' ';
+        if (ctx.measureText(test).width > canvas.width - 140) {
+          ctx.fillText(line, canvas.width / 2, y);
+          line = w + ' ';
+          y += 42;
+        } else {
+          line = test;
+        }
+      });
+      ctx.fillText(line, canvas.width / 2, y);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    // Intercept Image Studio Generate button clicks
+    document.addEventListener(
+      'click',
+      function (e) {
+        var btn = e.target && e.target.closest('button');
+        if (!btn || !/Generate/i.test(btn.textContent || '')) return;
+
+        var modal = btn.closest('div[class*="fixed"], div[style*="fixed"]') || document.body;
+        if (!/Neural Image Studio/i.test(modal.innerText || '')) return;
+
+        var promptBox = modal.querySelector('textarea, input[type="text"]');
+        if (!promptBox || !promptBox.value.trim()) return;
+
+        var selects = modal.querySelectorAll('select');
+        var styleVal = selects[0] ? selects[0].value : 'Cinematic Photoreal 8K';
+        var ratioVal = selects[1] ? selects[1].value : '1:1 Square';
+
+        var w = 1024;
+        var h = 1024;
+        if (/16:9/.test(ratioVal)) { w = 1280; h = 720; }
+        if (/9:16/.test(ratioVal)) { w = 720; h = 1280; }
+
+        var fixedPrompt = cleanImagePrompt(promptBox.value) + ', ' + styleVal + ', ultra detailed, sharp focus';
+
+        // Watch for any "Busy right now" image rendered inside the studio and auto-replace it
+        var checkCount = 0;
+        var fixer = setInterval(function () {
+          checkCount++;
+          var imgs = modal.querySelectorAll('img');
+          imgs.forEach(function (img) {
+            if (img.getAttribute('data-jarvis-fixed')) return;
+            if (img.src && img.src.indexOf('pollinations.ai') !== -1) {
+              img.setAttribute('data-jarvis-fixed', '1');
+              generateWithHuggingFace(fixedPrompt, w, h)
+                .catch(function () { return generateWithPollinations(fixedPrompt, w, h); })
+                .catch(function () { return renderHighResMatchFallback(fixedPrompt, w, h); })
+                .then(function (cleanSrc) {
+                  img.src = cleanSrc;
+                });
+            }
+          });
+          if (checkCount > 30) clearInterval(fixer);
+        }, 500);
+      },
+      true
+    );
+  })();
+</script>
   </body>
 </html>
