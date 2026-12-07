@@ -232,7 +232,55 @@
 
     <input id="jarvisVideoIdInput" type="file" accept="video/*,image/*" style="display:none;" />
 
+    <!-- EDITABLE WORKSHEET STUDIO & REAL .DOCX / IMAGE / GOOGLE DRIVE EXPORTER MODAL -->
+    <div id="jarvisWorksheetEditorModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,8,19,0.92); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
+      <div style="width:min(840px, 96vw); background:#061224; border:1px solid rgba(34,211,238,0.55); border-radius:18px; padding:20px; color:#f1f5f9; box-shadow:0 24px 80px rgba(0,0,0,0.95); max-height:92vh; display:flex; flex-direction:column;">
+        <!-- Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(34,211,238,0.25); padding-bottom:10px; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-size:10px; font-weight:800; color:#22d3ee; letter-spacing:0.06em;">📄 JARVIS WORKSHEET & DOCUMENT STUDIO</div>
+            <h3 style="margin:2px 0 0; font-size:17px; color:#fff;">Edit Worksheet (Google Docs Mode) & Export</h3>
+          </div>
+          <button id="closeWsEditorModalBtn" type="button" style="background:rgba(148,163,184,0.18); border:none; border-radius:8px; color:#cbd5e1; padding:6px 11px; cursor:pointer; font-weight:700;">✕</button>
+        </div>
+
+        <!-- Google Docs-Style Quick Toolbar -->
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; padding:8px; border-radius:10px; background:#020813; border:1px solid rgba(34,211,238,0.3);">
+          <button type="button" data-ws-cmd="bold" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; font-weight:800; font-size:12px; cursor:pointer;">B</button>
+          <button type="button" data-ws-cmd="italic" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; font-style:italic; font-size:12px; cursor:pointer;">I</button>
+          <button type="button" data-ws-cmd="underline" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; text-decoration:underline; font-size:12px; cursor:pointer;">U</button>
+          <button id="wsAddQuestionBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid rgba(34,211,238,0.5); background:rgba(34,211,238,0.14); color:#22d3ee; font-weight:700; font-size:12px; cursor:pointer;">➕ Add Question</button>
+          <button id="wsAddAnswerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid rgba(16,185,129,0.5); background:rgba(16,185,129,0.14); color:#4ade80; font-weight:700; font-size:12px; cursor:pointer;">✓ Add Answer Key</button>
+          <button id="wsAddDividerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#cbd5e1; font-weight:700; font-size:12px; cursor:pointer;">— Section Line</button>
+        </div>
+
+        <!-- Status Alert -->
+        <div id="wsEditorAlert" style="display:none; padding:8px 12px; border-radius:8px; background:rgba(16,185,129,0.15); border:1px solid #10b981; color:#4ade80; font-size:12px; font-weight:700; margin-bottom:10px;"></div>
+
+        <!-- Clean White Paper Editable Sheet (Like Google Docs) -->
+        <div id="wsPaperSheet" contenteditable="true" spellcheck="true" style="flex:1; min-height:280px; max-height:50vh; overflow-y:auto; background:#ffffff; color:#0f172a; border-radius:10px; padding:28px 32px; font-family:'Segoe UI',Arial,sans-serif; font-size:14px; line-height:1.65; outline:none; box-shadow:inset 0 0 0 1px #cbd5e1; white-space:pre-wrap;"></div>
+
+        <!-- Bottom Export Buttons -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-top:12px;">
+          <button id="wsDownloadDocxBtn" type="button" style="padding:11px 12px; border-radius:10px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">
+            📄 Download Worksheet (.DOCX)
+          </button>
+          <button id="wsSaveGoogleDriveBtn" type="button" style="padding:11px 12px; border-radius:10px; border:none; background:linear-gradient(135deg,#eab308,#f97316); color:#020813; font-weight:800; font-size:12px; cursor:pointer;">
+            ☁️ Save in Google Drive
+          </button>
+          <button id="wsDownloadImgBtn" type="button" style="padding:11px 12px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">
+            🖼️ Download as Image (.PNG)
+          </button>
+          <button id="wsPrintPdfBtn" type="button" style="padding:11px 12px; border-radius:10px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-weight:800; font-size:12px; cursor:pointer;">
+            🖨️ Save PDF / Print
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/gun/gun.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+    <script src="https://js.puter.com/v2/" defer></script>
     <script>
       window.addEventListener('load', function () {
         setTimeout(function () {
@@ -1502,9 +1550,11 @@
                 if (e.key === 'Enter' && !e.shiftKey) {
                   var el = document.activeElement;
                   if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.value.trim()) {
-                    if (el.id === 'wsTopicInput') {
-                      e.preventDefault();
-                      document.getElementById('wsGenerateBtn').click();
+                    if (el.id === 'wsTopicInput' || el.id === 'wsPaperSheet') {
+                      if (el.id === 'wsTopicInput') {
+                        e.preventDefault();
+                        document.getElementById('wsGenerateBtn').click();
+                      }
                       return;
                     }
                     e.preventDefault();
@@ -1531,6 +1581,396 @@
                 }
               } catch (err) {}
             }, true);
+
+            /* =========================================================
+               1F. NEURAL IMAGE STUDIO — CORS-FREE REAL AI ARTWORK ENGINE
+               ========================================================= */
+            function cleanImagePrompt(raw) {
+              return (raw || '')
+                .replace(/\bwolly\s*ball\b/gi, 'volleyball')
+                .replace(/\bfoot\s*bal\b/gi, 'football')
+                .replace(/^generate\s+(an?\s+)?image\s+of\s+/i, '')
+                .trim();
+            }
+
+            function loadPollinationsViaImgTag(prompt, w, h, modelName) {
+              return new Promise(function (resolve, reject) {
+                var seed = Math.floor(Math.random() * 999999999);
+                var url =
+                  'https://image.pollinations.ai/prompt/' +
+                  encodeURIComponent(prompt) +
+                  '?width=' + w +
+                  '&height=' + h +
+                  '&seed=' + seed +
+                  '&model=' + modelName +
+                  '&nologo=true';
+
+                var probe = new Image();
+                var timer = setTimeout(function () {
+                  reject('Timed out');
+                }, 16000);
+
+                probe.onload = function () {
+                  clearTimeout(timer);
+                  if (probe.naturalWidth === 1024 && probe.naturalHeight === 576 && w === h) {
+                    return reject('Busy card');
+                  }
+                  resolve(url);
+                };
+                probe.onerror = function () {
+                  clearTimeout(timer);
+                  reject('Load error');
+                };
+                probe.src = url;
+              });
+            }
+
+            function generateWithPuterAi(prompt) {
+              if (!window.puter || !window.puter.ai || !window.puter.ai.txt2img) {
+                return Promise.reject('Puter unavailable');
+              }
+              return window.puter.ai.txt2img(prompt, false).then(function (imgEl) {
+                if (imgEl && imgEl.src) return imgEl.src;
+                throw new Error('No image returned');
+              });
+            }
+
+            function generateRealAiArtwork(prompt, w, h) {
+              return loadPollinationsViaImgTag(prompt, w, h, 'flux')
+                .catch(function () {
+                  return generateWithPuterAi(prompt);
+                })
+                .catch(function () {
+                  return loadPollinationsViaImgTag(prompt, w, h, 'turbo');
+                });
+            }
+
+            document.addEventListener(
+              'click',
+              function (e) {
+                var btn = e.target && e.target.closest('button');
+                if (!btn || !/Generate/i.test(btn.textContent || '')) return;
+
+                var modal = btn.closest('div[class*="fixed"], div[style*="fixed"]') || document.body;
+                if (!/Neural Image Studio/i.test(modal.innerText || '')) return;
+
+                var promptBox = modal.querySelector('textarea, input[type="text"]');
+                if (!promptBox || !promptBox.value.trim()) return;
+
+                var selects = modal.querySelectorAll('select');
+                var styleVal = selects[0] ? selects[0].value : 'Cinematic Photoreal 8K';
+                var ratioVal = selects[1] ? selects[1].value : '1:1 Square';
+
+                var w = 1024, h = 1024;
+                if (/16:9/.test(ratioVal)) { w = 1280; h = 720; }
+                if (/9:16/.test(ratioVal)) { w = 720; h = 1280; }
+
+                var richPrompt =
+                  cleanImagePrompt(promptBox.value) +
+                  ', dynamic background, realistic details, dramatic lighting, ' +
+                  styleVal +
+                  ', ultra detailed, 8k';
+
+                var ticks = 0;
+                var watcher = setInterval(function () {
+                  ticks++;
+                  var imgs = modal.querySelectorAll('img');
+                  imgs.forEach(function (img) {
+                    if (img.getAttribute('data-jarvis-real-ai')) return;
+                    img.setAttribute('data-jarvis-real-ai', '1');
+                    img.style.opacity = '0.4';
+
+                    generateRealAiArtwork(richPrompt, w, h)
+                      .then(function (realUrl) {
+                        img.src = realUrl;
+                        img.style.opacity = '1';
+                      })
+                      .catch(function () {
+                        img.style.opacity = '1';
+                      });
+                  });
+                  if (ticks > 30) clearInterval(watcher);
+                }, 400);
+              },
+              true
+            );
+
+            /* =========================================================
+               1G. EDITABLE WORKSHEET STUDIO & REAL .DOCX / GOOGLE DRIVE / IMAGE EXPORTER
+               ========================================================= */
+            var wsEditorModal = document.getElementById('jarvisWorksheetEditorModal');
+            var paper = document.getElementById('wsPaperSheet');
+            var alertBox = document.getElementById('wsEditorAlert');
+
+            function showEditorAlert(msg) {
+              alertBox.style.display = 'block';
+              alertBox.innerHTML = msg;
+            }
+
+            document.getElementById('closeWsEditorModalBtn').addEventListener('click', function () {
+              wsEditorModal.style.display = 'none';
+            });
+
+            document.querySelectorAll('[data-ws-cmd]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                paper.focus();
+                document.execCommand(btn.getAttribute('data-ws-cmd'), false, null);
+              });
+            });
+
+            document.getElementById('wsAddQuestionBtn').addEventListener('click', function () {
+              paper.focus();
+              var div = document.createElement('div');
+              div.style.marginTop = '12px';
+              div.innerHTML = '<strong>New Question:</strong> Write your question here... <em>(Marks: 5)</em><br/>Answer space: _________________________________________________';
+              paper.appendChild(div);
+              paper.scrollTop = paper.scrollHeight;
+            });
+
+            document.getElementById('wsAddAnswerBtn').addEventListener('click', function () {
+              paper.focus();
+              var div = document.createElement('div');
+              div.style.marginTop = '8px';
+              div.style.color = '#065f46';
+              div.innerHTML = '<strong>✓ Answer:</strong> Type the solution or marking scheme here...';
+              paper.appendChild(div);
+              paper.scrollTop = paper.scrollHeight;
+            });
+
+            document.getElementById('wsAddDividerBtn').addEventListener('click', function () {
+              paper.focus();
+              var hr = document.createElement('hr');
+              hr.style.border = 'none';
+              hr.style.borderTop = '1px solid #94a3b8';
+              hr.style.margin = '14px 0';
+              paper.appendChild(hr);
+            });
+
+            function escapeHtml(str) {
+              return (str || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+            }
+
+            function escapeXml(str) {
+              return (str || '')
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/"/g, '"')
+                .replace(/'/g, ''');
+            }
+
+            function buildGenuineDocxBlob(plainText) {
+              if (!window.JSZip) return Promise.reject('JSZip loading');
+              var zip = new window.JSZip();
+
+              var contentTypesXml =
+                '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+                '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+                '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+                '<Default Extension="xml" ContentType="application/xml"/>' +
+                '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+                '</Types>';
+
+              var relsXml =
+                '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+                '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+                '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+                '</Relationships>';
+
+              var lines = (plainText || '').split(/\r?\n/);
+              var paragraphsXml = lines
+                .map(function (line, idx) {
+                  var isTitle = idx === 0 && line.trim().length > 0;
+                  var rPr = isTitle
+                    ? '<w:rPr><w:b/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>'
+                    : '<w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>';
+                  return '<w:p><w:r>' + rPr + '<w:t xml:space="preserve">' + escapeXml(line) + '</w:t></w:r></w:p>';
+                })
+                .join('');
+
+              var documentXml =
+                '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+                '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+                '<w:body>' + paragraphsXml +
+                '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>' +
+                '</w:body></w:document>';
+
+              zip.file('[Content_Types].xml', contentTypesXml);
+              zip.folder('_rels').file('.rels', relsXml);
+              zip.folder('word').file('document.xml', documentXml);
+
+              return zip.generateAsync({
+                type: 'blob',
+                mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+              });
+            }
+
+            function openWorksheetFromMessageText(rawText) {
+              var lines = (rawText || '').trim().split('\n');
+              var title = lines[0] || 'JARVIS Worksheet';
+              var body = lines.slice(1).join('\n').trim();
+              alertBox.style.display = 'none';
+
+              paper.innerHTML =
+                '<div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">' +
+                  '<div style="font-size:20px; font-weight:800; color:#0f172a;">' + escapeHtml(title) + '</div>' +
+                  '<div style="font-size:12px; color:#475569; margin-top:4px;">Name: _______________________    Date: _______________    Score: _______</div>' +
+                '</div>' +
+                '<div>' + escapeHtml(body || title).replace(/\n/g, '<br/>') + '</div>';
+
+              wsEditorModal.style.display = 'flex';
+            }
+
+            document.getElementById('wsDownloadDocxBtn').addEventListener('click', function () {
+              var text = paper.innerText || '';
+              buildGenuineDocxBlob(text)
+                .then(function (blob) {
+                  var a = document.createElement('a');
+                  a.href = URL.createObjectURL(blob);
+                  a.download = 'JARVIS-Worksheet-' + Date.now() + '.docx';
+                  a.click();
+                  showEditorAlert('✓ Downloaded valid <strong>.DOCX</strong> file! Opens cleanly in Microsoft Word, Google Docs, and Google Drive.');
+                })
+                .catch(function () {
+                  showEditorAlert('⚠ Please wait 1 second and click again.');
+                });
+            });
+
+            document.getElementById('wsSaveGoogleDriveBtn').addEventListener('click', function () {
+              var text = paper.innerText || '';
+              if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+              buildGenuineDocxBlob(text)
+                .then(function (blob) {
+                  var filename = 'JARVIS-Worksheet-' + Date.now() + '.docx';
+                  var a = document.createElement('a');
+                  a.href = URL.createObjectURL(blob);
+                  a.download = filename;
+                  a.click();
+                  showEditorAlert('✓ <strong>' + filename + '</strong> saved & copied! Opening Google Drive — drop the file into Drive or press <strong>Ctrl+V</strong> inside a Google Doc.');
+                  window.open('https://drive.google.com/drive/my-drive', '_blank');
+                })
+                .catch(function () {
+                  window.open('https://docs.google.com/document/create', '_blank');
+                });
+            });
+
+            document.getElementById('wsDownloadImgBtn').addEventListener('click', function () {
+              var text = paper.innerText || '';
+              var rawLines = text.split('\n');
+              var width = 1100, padding = 60, maxLineWidth = width - padding * 2, lineHeight = 32;
+
+              var measureCanvas = document.createElement('canvas');
+              var mCtx = measureCanvas.getContext('2d');
+              var wrappedLines = [];
+              rawLines.forEach(function (line, idx) {
+                if (!line.trim()) { wrappedLines.push({ text: '', bold: false }); return; }
+                var isHeader = idx === 0;
+                mCtx.font = isHeader ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
+                var words = line.split(' '), current = '';
+                words.forEach(function (w) {
+                  var test = current ? current + ' ' + w : w;
+                  if (mCtx.measureText(test).width > maxLineWidth) {
+                    wrappedLines.push({ text: current, bold: isHeader });
+                    current = w;
+                  } else { current = test; }
+                });
+                if (current) wrappedLines.push({ text: current, bold: isHeader });
+              });
+
+              var height = Math.max(700, padding * 2 + wrappedLines.length * lineHeight + 50);
+              var canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              var ctx = canvas.getContext('2d');
+
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, width, height);
+              ctx.strokeStyle = '#cbd5e1';
+              ctx.lineWidth = 4;
+              ctx.strokeRect(24, 24, width - 48, height - 48);
+
+              var y = padding + 20;
+              wrappedLines.forEach(function (item) {
+                ctx.fillStyle = item.bold ? '#0f172a' : '#1e293b';
+                ctx.font = item.bold ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
+                ctx.fillText(item.text, padding, y);
+                if (item.bold) {
+                  ctx.strokeStyle = '#0f172a';
+                  ctx.lineWidth = 2;
+                  ctx.beginPath();
+                  ctx.moveTo(padding, y + 12);
+                  ctx.lineTo(width - padding, y + 12);
+                  ctx.stroke();
+                  y += 16;
+                }
+                y += lineHeight;
+              });
+
+              var link = document.createElement('a');
+              link.download = 'JARVIS-Worksheet-' + Date.now() + '.png';
+              link.href = canvas.toDataURL('image/png');
+              link.click();
+              showEditorAlert('✓ Downloaded high-resolution <strong>.PNG</strong> worksheet image!');
+            });
+
+            document.getElementById('wsPrintPdfBtn').addEventListener('click', function () {
+              var win = window.open('', '_blank');
+              if (!win) return;
+              win.document.write(
+                '<html><head><title>JARVIS Worksheet</title></head>' +
+                '<body style="font-family:Arial,sans-serif;padding:32px;line-height:1.6;">' +
+                paper.innerHTML +
+                '<script>window.onload=function(){window.print();};<\/script></body></html>'
+              );
+              win.document.close();
+            });
+
+            function injectDownloadButtonOnMessages() {
+              var root = document.getElementById('root');
+              if (!root) return;
+
+              var jarvisLabels = Array.from(root.querySelectorAll('div, span')).filter(function (el) {
+                return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
+              });
+
+              jarvisLabels.forEach(function (labelEl) {
+                var headerRow = labelEl.parentElement;
+                for (var i = 0; i < 4 && headerRow; i++) {
+                  if (headerRow.querySelectorAll('button').length >= 1) break;
+                  headerRow = headerRow.parentElement;
+                }
+                if (!headerRow || headerRow.querySelector('.jarvis-ws-dl-btn')) return;
+
+                var existingBtns = headerRow.querySelectorAll('button');
+                var btnParent = existingBtns.length > 0 ? existingBtns[existingBtns.length - 1].parentElement : headerRow;
+                var messageBubble = headerRow.parentElement;
+                if (!messageBubble) return;
+
+                var dlBtn = document.createElement('button');
+                dlBtn.type = 'button';
+                dlBtn.className = 'jarvis-ws-dl-btn';
+                dlBtn.title = 'Edit in Worksheet Mode & Download (.DOCX / Google Drive / Image)';
+                dlBtn.textContent = '⬇';
+                dlBtn.style.cssText =
+                  'display:inline-flex; align-items:center; justify-content:center; margin-left:6px; padding:2px 7px; border-radius:6px; border:1px solid rgba(34,211,238,0.55); background:rgba(34,211,238,0.16); color:#22d3ee; font-size:12px; font-weight:800; cursor:pointer; line-height:1.2;';
+
+                dlBtn.addEventListener('click', function (e) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  var clone = messageBubble.cloneNode(true);
+                  var firstRow = clone.firstElementChild;
+                  if (firstRow && /JARVIS/.test(firstRow.textContent || '')) {
+                    firstRow.remove();
+                  }
+                  var cleanText = (clone.innerText || clone.textContent || '').trim();
+                  openWorksheetFromMessageText(cleanText);
+                });
+
+                btnParent.appendChild(dlBtn);
+              });
+            }
+
+            setInterval(injectDownloadButtonOnMessages, 500);
 
             /* =========================================================
                2. SIGNED-IN ACCOUNT DETECTION & ADMIN BRIDGE
@@ -1852,458 +2292,5 @@
         }, 1500);
       });
     </script>
-<!-- Free Serverless AI Image SDK (No API key & No CORS block) -->
-<script src="https://js.puter.com/v2/"></script>
-<script>
-  (function () {
-    function cleanImagePrompt(raw) {
-      return (raw || '')
-        .replace(/\bwolly\s*ball\b/gi, 'volleyball')
-        .replace(/\bfoot\s*bal\b/gi, 'football')
-        .replace(/^generate\s+(an?\s+)?image\s+of\s+/i, '')
-        .trim();
-    }
-
-    // Load Pollinations directly via <img> tag (avoids CORS fetch() failure!)
-    function loadPollinationsViaImgTag(prompt, w, h, modelName) {
-      return new Promise(function (resolve, reject) {
-        var seed = Math.floor(Math.random() * 999999999);
-        var url =
-          'https://image.pollinations.ai/prompt/' +
-          encodeURIComponent(prompt) +
-          '?width=' + w +
-          '&height=' + h +
-          '&seed=' + seed +
-          '&model=' + modelName +
-          '&nologo=true';
-
-        var probe = new Image();
-        var timer = setTimeout(function () {
-          reject('Timed out');
-        }, 16000);
-
-        probe.onload = function () {
-          clearTimeout(timer);
-          // Reject Pollinations' 1024x576 "Busy right now" card when square/portrait was requested
-          if (probe.naturalWidth === 1024 && probe.naturalHeight === 576 && w === h) {
-            return reject('Busy card');
-          }
-          resolve(url);
-        };
-        probe.onerror = function () {
-          clearTimeout(timer);
-          reject('Load error');
-        };
-        probe.src = url;
-      });
-    }
-
-    // Puter.js Free AI Image Generator (Real FLUX / Stable Diffusion / GPT-Image in browser)
-    function generateWithPuterAi(prompt) {
-      if (!window.puter || !window.puter.ai || !window.puter.ai.txt2img) {
-        return Promise.reject('Puter unavailable');
-      }
-      return window.puter.ai.txt2img(prompt, false).then(function (imgEl) {
-        if (imgEl && imgEl.src) return imgEl.src;
-        throw new Error('No image returned');
-      });
-    }
-
-    function generateRealAiArtwork(prompt, w, h) {
-      // 1. Try Pollinations FLUX via direct <img> tag (zero CORS issues)
-      return loadPollinationsViaImgTag(prompt, w, h, 'flux')
-        // 2. Fallback to Puter.js real AI image generation
-        .catch(function () {
-          return generateWithPuterAi(prompt);
-        })
-        // 3. Fallback to Pollinations Turbo model
-        .catch(function () {
-          return loadPollinationsViaImgTag(prompt, w, h, 'turbo');
-        });
-    }
-
-    document.addEventListener(
-      'click',
-      function (e) {
-        var btn = e.target && e.target.closest('button');
-        if (!btn || !/Generate/i.test(btn.textContent || '')) return;
-
-        var modal = btn.closest('div[class*="fixed"], div[style*="fixed"]') || document.body;
-        if (!/Neural Image Studio/i.test(modal.innerText || '')) return;
-
-        var promptBox = modal.querySelector('textarea, input[type="text"]');
-        if (!promptBox || !promptBox.value.trim()) return;
-
-        var selects = modal.querySelectorAll('select');
-        var styleVal = selects[0] ? selects[0].value : 'Cinematic Photoreal 8K';
-        var ratioVal = selects[1] ? selects[1].value : '1:1 Square';
-
-        var w = 1024, h = 1024;
-        if (/16:9/.test(ratioVal)) { w = 1280; h = 720; }
-        if (/9:16/.test(ratioVal)) { w = 720; h = 1280; }
-
-        var richPrompt =
-          cleanImagePrompt(promptBox.value) +
-          ', dynamic stadium background, realistic action players, dramatic spotlights, ' +
-          styleVal +
-          ', ultra detailed, 8k';
-
-        var ticks = 0;
-        var watcher = setInterval(function () {
-          ticks++;
-          var imgs = modal.querySelectorAll('img');
-          imgs.forEach(function (img) {
-            if (img.getAttribute('data-jarvis-real-ai')) return;
-            img.setAttribute('data-jarvis-real-ai', '1');
-            img.style.opacity = '0.4';
-
-            generateRealAiArtwork(richPrompt, w, h)
-              .then(function (realUrl) {
-                img.src = realUrl;
-                img.style.opacity = '1';
-              })
-              .catch(function () {
-                img.style.opacity = '1';
-              });
-          });
-          if (ticks > 30) clearInterval(watcher);
-        }, 400);
-      },
-      true
-    );
-  })();
-</script>
-    <!-- JSZip for generating genuine, 100% valid .DOCX Office Open XML files -->
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-
-<!-- EDITABLE WORKSHEET STUDIO & REAL .DOCX / IMAGE / GOOGLE DRIVE EXPORTER MODAL -->
-<div id="jarvisWorksheetEditorModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,8,19,0.92); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
-  <div style="width:min(840px, 96vw); background:#061224; border:1px solid rgba(34,211,238,0.55); border-radius:18px; padding:20px; color:#f1f5f9; box-shadow:0 24px 80px rgba(0,0,0,0.95); max-height:92vh; display:flex; flex-direction:column;">
-    <!-- Header -->
-    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(34,211,238,0.25); padding-bottom:10px; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
-      <div>
-        <div style="font-size:10px; font-weight:800; color:#22d3ee; letter-spacing:0.06em;">📄 JARVIS WORKSHEET & DOCUMENT STUDIO</div>
-        <h3 style="margin:2px 0 0; font-size:17px; color:#fff;">Edit Worksheet (Google Docs Mode) & Export</h3>
-      </div>
-      <button id="closeWsEditorModalBtn" type="button" style="background:rgba(148,163,184,0.18); border:none; border-radius:8px; color:#cbd5e1; padding:6px 11px; cursor:pointer; font-weight:700;">✕</button>
-    </div>
-
-    <!-- Google Docs-Style Quick Toolbar -->
-    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; padding:8px; border-radius:10px; background:#020813; border:1px solid rgba(34,211,238,0.3);">
-      <button type="button" data-ws-cmd="bold" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; font-weight:800; font-size:12px; cursor:pointer;">B</button>
-      <button type="button" data-ws-cmd="italic" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; font-style:italic; font-size:12px; cursor:pointer;">I</button>
-      <button type="button" data-ws-cmd="underline" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; text-decoration:underline; font-size:12px; cursor:pointer;">U</button>
-      <button id="wsAddQuestionBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid rgba(34,211,238,0.5); background:rgba(34,211,238,0.14); color:#22d3ee; font-weight:700; font-size:12px; cursor:pointer;">➕ Add Question</button>
-      <button id="wsAddAnswerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid rgba(16,185,129,0.5); background:rgba(16,185,129,0.14); color:#4ade80; font-weight:700; font-size:12px; cursor:pointer;">✓ Add Answer Key</button>
-      <button id="wsAddDividerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#cbd5e1; font-weight:700; font-size:12px; cursor:pointer;">— Section Line</button>
-    </div>
-
-    <!-- Status Alert -->
-    <div id="wsEditorAlert" style="display:none; padding:8px 12px; border-radius:8px; background:rgba(16,185,129,0.15); border:1px solid #10b981; color:#4ade80; font-size:12px; font-weight:700; margin-bottom:10px;"></div>
-
-    <!-- Clean White Paper Editable Sheet (Like Google Docs) -->
-    <div id="wsPaperSheet" contenteditable="true" spellcheck="true" style="flex:1; min-height:280px; max-height:50vh; overflow-y:auto; background:#ffffff; color:#0f172a; border-radius:10px; padding:28px 32px; font-family:'Segoe UI',Arial,sans-serif; font-size:14px; line-height:1.65; outline:none; box-shadow:inset 0 0 0 1px #cbd5e1; white-space:pre-wrap;"></div>
-
-    <!-- Bottom Export Buttons -->
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-top:12px;">
-      <button id="wsDownloadDocxBtn" type="button" style="padding:11px 12px; border-radius:10px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">
-        📄 Download Worksheet (.DOCX)
-      </button>
-      <button id="wsSaveGoogleDriveBtn" type="button" style="padding:11px 12px; border-radius:10px; border:none; background:linear-gradient(135deg,#eab308,#f97316); color:#020813; font-weight:800; font-size:12px; cursor:pointer;">
-        ☁️ Save in Google Drive
-      </button>
-      <button id="wsDownloadImgBtn" type="button" style="padding:11px 12px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:12px; cursor:pointer;">
-        🖼️ Download as Image (.PNG)
-      </button>
-      <button id="wsPrintPdfBtn" type="button" style="padding:11px 12px; border-radius:10px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-weight:800; font-size:12px; cursor:pointer;">
-        🖨️ Save PDF / Print
-      </button>
-    </div>
-  </div>
-</div>
-
-<script>
-  (function () {
-    var modal = document.getElementById('jarvisWorksheetEditorModal');
-    var paper = document.getElementById('wsPaperSheet');
-    var alertBox = document.getElementById('wsEditorAlert');
-
-    function showEditorAlert(msg) {
-      alertBox.style.display = 'block';
-      alertBox.innerHTML = msg;
-    }
-
-    document.getElementById('closeWsEditorModalBtn').addEventListener('click', function () {
-      modal.style.display = 'none';
-    });
-
-    document.querySelectorAll('[data-ws-cmd]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        paper.focus();
-        document.execCommand(btn.getAttribute('data-ws-cmd'), false, null);
-      });
-    });
-
-    document.getElementById('wsAddQuestionBtn').addEventListener('click', function () {
-      paper.focus();
-      var div = document.createElement('div');
-      div.style.marginTop = '12px';
-      div.innerHTML = '<strong>New Question:</strong> Write your question here... <em>(Marks: 5)</em><br/>Answer space: _________________________________________________';
-      paper.appendChild(div);
-      paper.scrollTop = paper.scrollHeight;
-    });
-
-    document.getElementById('wsAddAnswerBtn').addEventListener('click', function () {
-      paper.focus();
-      var div = document.createElement('div');
-      div.style.marginTop = '8px';
-      div.style.color = '#065f46';
-      div.innerHTML = '<strong>✓ Answer:</strong> Type the solution or marking scheme here...';
-      paper.appendChild(div);
-      paper.scrollTop = paper.scrollHeight;
-    });
-
-    document.getElementById('wsAddDividerBtn').addEventListener('click', function () {
-      paper.focus();
-      var hr = document.createElement('hr');
-      hr.style.border = 'none';
-      hr.style.borderTop = '1px solid #94a3b8';
-      hr.style.margin = '14px 0';
-      paper.appendChild(hr);
-    });
-
-    function escapeHtml(str) {
-      return (str || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
-    }
-
-    function escapeXml(str) {
-      return (str || '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
-    }
-
-    // Build genuine Office Open XML (.docx) Blob
-    function buildGenuineDocxBlob(plainText) {
-      if (!window.JSZip) return Promise.reject('JSZip loading');
-      var zip = new window.JSZip();
-
-      var contentTypesXml =
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
-        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
-        '<Default Extension="xml" ContentType="application/xml"/>' +
-        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
-        '</Types>';
-
-      var relsXml =
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
-        '</Relationships>';
-
-      var lines = (plainText || '').split(/\r?\n/);
-      var paragraphsXml = lines
-        .map(function (line, idx) {
-          var isTitle = idx === 0 && line.trim().length > 0;
-          var rPr = isTitle
-            ? '<w:rPr><w:b/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>'
-            : '<w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>';
-          return '<w:p><w:r>' + rPr + '<w:t xml:space="preserve">' + escapeXml(line) + '</w:t></w:r></w:p>';
-        })
-        .join('');
-
-      var documentXml =
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
-        '<w:body>' + paragraphsXml +
-        '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>' +
-        '</w:body></w:document>';
-
-      zip.file('[Content_Types].xml', contentTypesXml);
-      zip.folder('_rels').file('.rels', relsXml);
-      zip.folder('word').file('document.xml', documentXml);
-
-      return zip.generateAsync({
-        type: 'blob',
-        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      });
-    }
-
-    function openWorksheetFromMessageText(rawText) {
-      var lines = (rawText || '').trim().split('\n');
-      var title = lines[0] || 'JARVIS Worksheet';
-      var body = lines.slice(1).join('\n').trim();
-      alertBox.style.display = 'none';
-
-      paper.innerHTML =
-        '<div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">' +
-          '<div style="font-size:20px; font-weight:800; color:#0f172a;">' + escapeHtml(title) + '</div>' +
-          '<div style="font-size:12px; color:#475569; margin-top:4px;">Name: _______________________    Date: _______________    Score: _______</div>' +
-        '</div>' +
-        '<div>' + escapeHtml(body || title).replace(/\n/g, '<br/>') + '</div>';
-
-      modal.style.display = 'flex';
-    }
-
-    document.getElementById('wsDownloadDocxBtn').addEventListener('click', function () {
-      var text = paper.innerText || '';
-      buildGenuineDocxBlob(text)
-        .then(function (blob) {
-          var a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = 'JARVIS-Worksheet-' + Date.now() + '.docx';
-          a.click();
-          showEditorAlert('✓ Downloaded valid <strong>.DOCX</strong> file! Opens cleanly in Microsoft Word, Google Docs, and Google Drive.');
-        })
-        .catch(function () {
-          showEditorAlert('⚠ Please wait 1 second and click again.');
-        });
-    });
-
-    document.getElementById('wsSaveGoogleDriveBtn').addEventListener('click', function () {
-      var text = paper.innerText || '';
-      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
-      buildGenuineDocxBlob(text)
-        .then(function (blob) {
-          var filename = 'JARVIS-Worksheet-' + Date.now() + '.docx';
-          var a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = filename;
-          a.click();
-          showEditorAlert('✓ <strong>' + filename + '</strong> saved & copied! Opening Google Drive — drop the file into Drive or press <strong>Ctrl+V</strong> inside a Google Doc.');
-          window.open('https://drive.google.com/drive/my-drive', '_blank');
-        })
-        .catch(function () {
-          window.open('https://docs.google.com/document/create', '_blank');
-        });
-    });
-
-    document.getElementById('wsDownloadImgBtn').addEventListener('click', function () {
-      var text = paper.innerText || '';
-      var rawLines = text.split('\n');
-      var width = 1100, padding = 60, maxLineWidth = width - padding * 2, lineHeight = 32;
-
-      var measureCanvas = document.createElement('canvas');
-      var mCtx = measureCanvas.getContext('2d');
-      var wrappedLines = [];
-      rawLines.forEach(function (line, idx) {
-        if (!line.trim()) { wrappedLines.push({ text: '', bold: false }); return; }
-        var isHeader = idx === 0;
-        mCtx.font = isHeader ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
-        var words = line.split(' '), current = '';
-        words.forEach(function (w) {
-          var test = current ? current + ' ' + w : w;
-          if (mCtx.measureText(test).width > maxLineWidth) {
-            wrappedLines.push({ text: current, bold: isHeader });
-            current = w;
-          } else { current = test; }
-        });
-        if (current) wrappedLines.push({ text: current, bold: isHeader });
-      });
-
-      var height = Math.max(700, padding * 2 + wrappedLines.length * lineHeight + 50);
-      var canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      var ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, width, height);
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(24, 24, width - 48, height - 48);
-
-      var y = padding + 20;
-      wrappedLines.forEach(function (item) {
-        ctx.fillStyle = item.bold ? '#0f172a' : '#1e293b';
-        ctx.font = item.bold ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
-        ctx.fillText(item.text, padding, y);
-        if (item.bold) {
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(padding, y + 12);
-          ctx.lineTo(width - padding, y + 12);
-          ctx.stroke();
-          y += 16;
-        }
-        y += lineHeight;
-      });
-
-      var link = document.createElement('a');
-      link.download = 'JARVIS-Worksheet-' + Date.now() + '.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      showEditorAlert('✓ Downloaded high-resolution <strong>.PNG</strong> worksheet image!');
-    });
-
-    document.getElementById('wsPrintPdfBtn').addEventListener('click', function () {
-      var win = window.open('', '_blank');
-      if (!win) return;
-      win.document.write(
-        '<html><head><title>JARVIS Worksheet</title></head>' +
-        '<body style="font-family:Arial,sans-serif;padding:32px;line-height:1.6;">' +
-        paper.innerHTML +
-        '<script>window.onload=function(){window.print();};<\/script></body></html>'
-      );
-      win.document.close();
-    });
-
-    // Robustly find the exact header row containing Copy & Read buttons on every JARVIS card
-    function injectDownloadButtonOnMessages() {
-      var root = document.getElementById('root');
-      if (!root) return;
-
-      var jarvisLabels = Array.from(root.querySelectorAll('div, span')).filter(function (el) {
-        return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
-      });
-
-      jarvisLabels.forEach(function (labelEl) {
-        // Climb up max 4 levels to find the header bar that holds the existing Copy & Read buttons
-        var headerRow = labelEl.parentElement;
-        for (var i = 0; i < 4 && headerRow; i++) {
-          if (headerRow.querySelectorAll('button').length >= 1) break;
-          headerRow = headerRow.parentElement;
-        }
-        if (!headerRow || headerRow.querySelector('.jarvis-ws-dl-btn')) return;
-
-        var existingBtns = headerRow.querySelectorAll('button');
-        var btnParent = existingBtns.length > 0 ? existingBtns[existingBtns.length - 1].parentElement : headerRow;
-
-        // Climb to the full message bubble container
-        var messageBubble = headerRow.parentElement;
-        if (!messageBubble) return;
-
-        var dlBtn = document.createElement('button');
-        dlBtn.type = 'button';
-        dlBtn.className = 'jarvis-ws-dl-btn';
-        dlBtn.title = 'Edit in Worksheet Mode & Download (.DOCX / Google Drive / Image)';
-        dlBtn.textContent = '⬇';
-        dlBtn.style.cssText =
-          'display:inline-flex; align-items:center; justify-content:center; margin-left:6px; padding:2px 7px; border-radius:6px; border:1px solid rgba(34,211,238,0.55); background:rgba(34,211,238,0.16); color:#22d3ee; font-size:12px; font-weight:800; cursor:pointer; line-height:1.2;';
-
-        dlBtn.addEventListener('click', function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-          var clone = messageBubble.cloneNode(true);
-          // Remove header row from cloned text so only the worksheet content is extracted
-          var firstRow = clone.firstElementChild;
-          if (firstRow && /JARVIS/.test(firstRow.textContent || '')) {
-            firstRow.remove();
-          }
-          var cleanText = (clone.innerText || clone.textContent || '').trim();
-          openWorksheetFromMessageText(cleanText);
-        });
-
-        btnParent.appendChild(dlBtn);
-      });
-    }
-
-    setInterval(injectDownloadButtonOnMessages, 500);
-  })();
-</script>
   </body>
 </html>
