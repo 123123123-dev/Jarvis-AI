@@ -56,7 +56,7 @@
         </div>
 
         <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-          <input id="wsTopicInput" type="text" placeholder="Enter topic or instruction (e.g., Who is Elon Musk in paragraph, Essay on AI)..." style="flex:1; min-width:220px; padding:10px 12px; border-radius:10px; border:1px solid rgba(34,211,238,0.4); background:#020813; color:#fff; font-size:13px; outline:none;" />
+          <input id="wsTopicInput" type="text" placeholder="Enter topic or instruction (e.g., Explain the cause of War of Independence)..." style="flex:1; min-width:220px; padding:10px 12px; border-radius:10px; border:1px solid rgba(34,211,238,0.4); background:#020813; color:#fff; font-size:13px; outline:none;" />
           <select id="wsFormatSelect" style="padding:10px 10px; border-radius:10px; border:1px solid rgba(34,211,238,0.4); background:#020813; color:#22d3ee; font-size:12px; font-weight:700; outline:none; cursor:pointer;">
             <option value="paragraph">📝 Paragraph / Essay</option>
             <option value="qa">❓ Short Q&A</option>
@@ -962,14 +962,14 @@
             } catch (e) {}
 
             /* =========================================================
-               1C. GOOGLE DOCS & GOOGLE FORMS CONTENT GENERATOR (PARAGRAPH, Q&A, MCQS)
+               1C. GOOGLE DOCS & GOOGLE FORMS CONTENT GENERATOR (DIRECT AI + WIKIPEDIA)
                ========================================================= */
             var wsModal = document.getElementById('jarvisWorkspaceModal');
             var wsMode = 'forms';
 
             function detectDesiredFormat(text) {
               var t = (text || '').toLowerCase();
-              if (/\b(paragraph|paragraphs|essay|article|summary|biography|story|notes|explain|detail|report)\b/.test(t)) {
+              if (/\b(paragraph|paragraphs|essay|article|summary|biography|story|notes|explain|detail|report|cause|causes|history)\b/.test(t)) {
                 return 'paragraph';
               }
               if (/\b(mcq|mcqs|multiple\s*choice|quiz|quizz)\b/.test(t)) {
@@ -1016,122 +1016,87 @@
               wsModal.style.display = 'none';
             });
 
-            function requestAiTextIntoWorkspace(aiPrompt, fallbackText, onDone) {
-              var chatInput = document.querySelector('textarea, input[type="text"]');
-              var statusBox = document.getElementById('wsStatusBox');
-              var outBox = document.getElementById('wsOutputBox');
+            function generateRealContentDirectly(topic, format, count) {
+              var systemInstruction =
+                format === 'paragraph'
+                  ? 'Write a clear, well-structured, factual multi-paragraph essay with a title at the top. Do not write MCQs or bullet lists.'
+                  : format === 'qa'
+                  ? 'Write exactly ' + count + ' clear, detailed Questions and Answers formatted as Q1: ... followed by Answer: ... Do not write MCQs.'
+                  : 'Write exactly ' + count + ' multiple-choice questions with options A, B, C, D and an Answer Key at the end.';
 
-              statusBox.style.display = 'block';
-              statusBox.style.color = '#38bdf8';
-              statusBox.style.borderColor = '#0284c7';
-              statusBox.textContent = '⏳ JARVIS AI is writing your document...';
+              var fullPrompt = systemInstruction + '\n\nTopic: ' + topic;
 
-              if (!chatInput) {
-                outBox.value = fallbackText;
-                if (onDone) onDone(fallbackText);
-                return;
-              }
-
-              var prevJarvisCount = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
-                return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
-              }).length;
-
-              setReactInputValue(chatInput, aiPrompt);
-              bypassInterceptOnce = true;
-              submitReactChat(chatInput);
-              setTimeout(function () { bypassInterceptOnce = false; }, 150);
-
-              var tries = 0;
-              var lastSeenText = '';
-              var stableTicks = 0;
-
-              var watcher = setInterval(function () {
-                tries++;
-                var labels = Array.from(document.querySelectorAll('div, span')).filter(function (el) {
-                  return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
-                });
-                if (labels.length > prevJarvisCount) {
-                  var box = labels[labels.length - 1].parentElement;
-                  if (box) {
-                    var targets = Array.from(box.querySelectorAll('p, div, span')).filter(function (el) {
-                      var t = (el.textContent || '').trim();
-                      return el !== labels[labels.length - 1] && el.children.length === 0 && t.length > 0 && t !== 'JARVIS';
+              return fetch('https://text.pollinations.ai/' + encodeURIComponent(fullPrompt))
+                .then(function (res) {
+                  if (!res.ok) throw new Error('AI endpoint error');
+                  return res.text();
+                })
+                .then(function (txt) {
+                  var cleaned = (txt || '').trim();
+                  if (cleaned.length < 40) throw new Error('Empty AI response');
+                  return cleaned;
+                })
+                .catch(function () {
+                  var wikiSearchUrl =
+                    'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=' +
+                    encodeURIComponent(topic) +
+                    '&format=json&origin=*';
+                  return fetch(wikiSearchUrl)
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                      var firstHit = data && data.query && data.query.search && data.query.search[0];
+                      if (!firstHit) throw new Error('No wiki hit');
+                      return fetch(
+                        'https://en.wikipedia.org/api/rest_v1/page/summary/' +
+                          encodeURIComponent(firstHit.title)
+                      )
+                        .then(function (sr) { return sr.json(); })
+                        .then(function (summaryObj) {
+                          var extract = summaryObj.extract || firstHit.snippet.replace(/<[^>]+>/g, '');
+                          return firstHit.title.toUpperCase() + '\n\n' + extract;
+                        });
                     });
-                    var currentText = targets.map(function (el) { return el.textContent.trim(); }).join('\n\n').trim();
-                    if (currentText && !/thinking|generating|searching/i.test(currentText)) {
-                      outBox.value = currentText;
-                      if (currentText === lastSeenText) {
-                        stableTicks++;
-                      } else {
-                        lastSeenText = currentText;
-                        stableTicks = 0;
-                      }
-                      if (stableTicks >= 3) {
-                        clearInterval(watcher);
-                        if (onDone) onDone(currentText);
-                      }
-                    }
-                  }
-                }
-                if (tries > 55) {
-                  clearInterval(watcher);
-                  if (!outBox.value.trim()) outBox.value = fallbackText;
-                  if (onDone) onDone(outBox.value);
-                }
-              }, 300);
+                });
             }
 
             document.getElementById('wsGenerateBtn').addEventListener('click', function () {
-              var rawInput = (document.getElementById('wsTopicInput').value || '').trim() || 'Elon Musk';
-              var formatChoice = wsMode === 'forms'
-                ? 'mcq'
-                : (/\b(paragraph|essay|article|notes)\b/i.test(rawInput) ? 'paragraph' : document.getElementById('wsFormatSelect').value);
+              var rawInput = (document.getElementById('wsTopicInput').value || '').trim() || 'War of Independence';
+              var formatChoice =
+                wsMode === 'forms'
+                  ? 'mcq'
+                  : /\b(paragraph|essay|article|notes)\b/i.test(rawInput)
+                  ? 'paragraph'
+                  : document.getElementById('wsFormatSelect').value;
               document.getElementById('wsFormatSelect').value = formatChoice;
 
-              var cleanTopic = rawInput.replace(/\b(in\s+paragraph|as\s+a\s+paragraph|in\s+google\s+docs?|write)\b/gi, '').trim() || rawInput;
+              var cleanTopic =
+                rawInput.replace(/\b(in\s+paragraph|as\s+a\s+paragraph|in\s+google\s+docs?|write)\b/gi, '').trim() ||
+                rawInput;
               var count = Math.min(Math.max(parseInt(document.getElementById('wsCountInput').value, 10) || 10, 1), 30);
 
+              var statusBox = document.getElementById('wsStatusBox');
+              var outBox = document.getElementById('wsOutputBox');
+
               if (wsMode === 'docs') {
-                if (formatChoice === 'paragraph') {
-                  var paraPrompt = 'Write a well-structured, comprehensive, factual multi-paragraph explanation/essay about: ' + cleanTopic + '. Write in clear paragraphs with a title at the top. Do NOT write MCQs.';
-                  requestAiTextIntoWorkspace(
-                    paraPrompt,
-                    cleanTopic.toUpperCase() + '\n\n' + cleanTopic + ' is a widely recognized subject with significant real-world impact. Please check your connection to generate the full AI essay.',
-                    function () {
-                      var st = document.getElementById('wsStatusBox');
-                      st.style.display = 'block';
-                      st.style.color = '#4ade80';
-                      st.style.borderColor = '#10b981';
-                      st.innerHTML = '✓ Paragraph ready! Click <strong>Copy & Open Platform Now</strong> below, then press <strong>Ctrl+V</strong> inside the Google Doc.';
-                    }
-                  );
-                } else if (formatChoice === 'qa') {
-                  var qaPrompt = 'Write ' + count + ' clear, detailed Questions and Answers (not MCQs) about: ' + cleanTopic + '. Format each as Q1: ... followed by Answer: ...';
-                  requestAiTextIntoWorkspace(
-                    qaPrompt,
-                    'Q1: What is ' + cleanTopic + '?\nAnswer: Detailed summary of ' + cleanTopic + '.',
-                    function () {
-                      var st = document.getElementById('wsStatusBox');
-                      st.style.display = 'block';
-                      st.style.color = '#4ade80';
-                      st.style.borderColor = '#10b981';
-                      st.innerHTML = '✓ Q&A Worksheet ready! Click <strong>Copy & Open Platform Now</strong> below, then press <strong>Ctrl+V</strong> inside the Google Doc.';
-                    }
-                  );
-                } else {
-                  var mcqDocPrompt = 'Write ' + count + ' multiple-choice questions with options A, B, C, D and the correct answer key for: ' + cleanTopic + '.';
-                  requestAiTextIntoWorkspace(
-                    mcqDocPrompt,
-                    '1. Sample MCQ on ' + cleanTopic,
-                    function () {
-                      var st = document.getElementById('wsStatusBox');
-                      st.style.display = 'block';
-                      st.style.color = '#4ade80';
-                      st.style.borderColor = '#10b981';
-                      st.innerHTML = '✓ MCQ Worksheet ready! Click <strong>Copy & Open Platform Now</strong> below, then press <strong>Ctrl+V</strong> inside the Google Doc.';
-                    }
-                  );
-                }
+                statusBox.style.display = 'block';
+                statusBox.style.color = '#38bdf8';
+                statusBox.style.borderColor = '#0284c7';
+                statusBox.textContent = '⏳ Writing real ' + formatChoice.toUpperCase() + ' content for "' + cleanTopic + '"...';
+                outBox.value = '';
+
+                generateRealContentDirectly(cleanTopic, formatChoice, count)
+                  .then(function (finalText) {
+                    outBox.value = finalText;
+                    statusBox.style.color = '#4ade80';
+                    statusBox.style.borderColor = '#10b981';
+                    statusBox.innerHTML =
+                      '✓ Document ready! Click <strong>Copy & Open Platform Now</strong> below, then press <strong>Ctrl+V</strong> inside Google Docs.';
+                  })
+                  .catch(function () {
+                    statusBox.style.color = '#f87171';
+                    statusBox.style.borderColor = '#ef4444';
+                    statusBox.textContent = '⚠ Unable to reach AI server. Check your internet connection and click Generate again.';
+                  });
               } else {
                 var questions = getFallbackBankForTopic(cleanTopic, count);
                 var appsScript = [
@@ -1150,12 +1115,12 @@
                   '  Logger.log("Live Google Form URL: " + form.getPublishedUrl());',
                   '}'
                 ].join('\n');
-                document.getElementById('wsOutputBox').value = appsScript;
-                var st2 = document.getElementById('wsStatusBox');
-                st2.style.display = 'block';
-                st2.style.color = '#4ade80';
-                st2.style.borderColor = '#10b981';
-                st2.innerHTML = '✓ Google Forms Quiz Script generated! Click <strong>Copy & Open Platform Now</strong>, paste into Google Apps Script (<code>script.new</code>), and click <strong>Run</strong>.';
+                outBox.value = appsScript;
+                statusBox.style.display = 'block';
+                statusBox.style.color = '#4ade80';
+                statusBox.style.borderColor = '#10b981';
+                statusBox.innerHTML =
+                  '✓ Google Forms Quiz Script generated! Click <strong>Copy & Open Platform Now</strong>, paste into Google Apps Script (<code>script.new</code>), and click <strong>Run</strong>.';
               }
             });
 
