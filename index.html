@@ -1852,10 +1852,10 @@
         }, 1500);
       });
     </script>
-  <script>
+<!-- Free Serverless AI Image SDK (No API key & No CORS block) -->
+<script src="https://js.puter.com/v2/"></script>
+<script>
   (function () {
-    var HF_TOKEN = ''; // Optional: add hf_... token if you have one
-
     function cleanImagePrompt(raw) {
       return (raw || '')
         .replace(/\bwolly\s*ball\b/gi, 'volleyball')
@@ -1864,170 +1864,64 @@
         .trim();
     }
 
-    // 1. Validate that a fetched image blob is a real image and NOT the "Busy right now" pixel-art banner
-    function verifyRealAiImageBlob(blob) {
+    // Load Pollinations directly via <img> tag (avoids CORS fetch() failure!)
+    function loadPollinationsViaImgTag(prompt, w, h, modelName) {
       return new Promise(function (resolve, reject) {
-        if (!blob || blob.size < 18000) return reject('Too small');
-        var url = URL.createObjectURL(blob);
-        var testImg = new Image();
-        testImg.onload = function () {
-          // Pollinations' "Busy right now" card is always exact 1024x576; reject it if ratio is 16:9 when 1:1 was requested or size is small
-          if (testImg.naturalWidth === 1024 && testImg.naturalHeight === 576 && blob.size < 95000) {
-            URL.revokeObjectURL(url);
-            return reject('Pollinations busy banner');
+        var seed = Math.floor(Math.random() * 999999999);
+        var url =
+          'https://image.pollinations.ai/prompt/' +
+          encodeURIComponent(prompt) +
+          '?width=' + w +
+          '&height=' + h +
+          '&seed=' + seed +
+          '&model=' + modelName +
+          '&nologo=true';
+
+        var probe = new Image();
+        var timer = setTimeout(function () {
+          reject('Timed out');
+        }, 16000);
+
+        probe.onload = function () {
+          clearTimeout(timer);
+          // Reject Pollinations' 1024x576 "Busy right now" card when square/portrait was requested
+          if (probe.naturalWidth === 1024 && probe.naturalHeight === 576 && w === h) {
+            return reject('Busy card');
           }
           resolve(url);
         };
-        testImg.onerror = function () {
-          URL.revokeObjectURL(url);
-          reject('Corrupt image');
+        probe.onerror = function () {
+          clearTimeout(timer);
+          reject('Load error');
         };
-        testImg.src = url;
+        probe.src = url;
       });
     }
 
-    // Provider A: Pollinations Flux & Turbo (Keyless, no API key needed)
-    function tryPollinations(prompt, w, h, modelName) {
-      var seed = Math.floor(Math.random() * 999999999);
-      var url =
-        'https://image.pollinations.ai/prompt/' +
-        encodeURIComponent(prompt) +
-        '?width=' + w +
-        '&height=' + h +
-        '&seed=' + seed +
-        '&model=' + modelName +
-        '&nologo=true';
-      return fetch(url)
-        .then(function (r) {
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          return r.blob();
-        })
-        .then(verifyRealAiImageBlob);
-    }
-
-    // Provider B: Airforce Free FLUX / Stable Diffusion API (Keyless)
-    function tryAirforceImagine(prompt) {
-      var url =
-        'https://api.airforce/v1/imagine2?prompt=' +
-        encodeURIComponent(prompt) +
-        '&model=flux&size=1:1';
-      return fetch(url)
-        .then(function (r) {
-          if (!r.ok) throw new Error('Airforce busy');
-          return r.blob();
-        })
-        .then(verifyRealAiImageBlob);
-    }
-
-    // Provider C: Optional Hugging Face FLUX.1-schnell
-    function tryHuggingFace(prompt, w, h) {
-      if (!HF_TOKEN) return Promise.reject('No HF token');
-      return fetch('https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer ' + HF_TOKEN,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          inputs: prompt,
-          parameters: { width: w, height: h }
-        })
-      })
-        .then(function (r) {
-          if (!r.ok) throw new Error('HF error');
-          return r.blob();
-        })
-        .then(verifyRealAiImageBlob);
-    }
-
-    // Offline Emergency Backup: Illustrated Sports/Event Scene (Never plain text)
-    function renderIllustratedSceneBackup(prompt, w, h) {
-      var canvas = document.createElement('canvas');
-      canvas.width = w || 1024;
-      canvas.height = h || 1024;
-      var ctx = canvas.getContext('2d');
-
-      // Stadium night sky & floodlight beams
-      var sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      sky.addColorStop(0, '#040d21');
-      sky.addColorStop(0.55, '#0c2d5e');
-      sky.addColorStop(0.75, '#1e3a8a');
-      sky.addColorStop(1, '#c26d38');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Stadium floodlights
-      [140, canvas.width - 140].forEach(function (lx) {
-        var beam = ctx.createRadialGradient(lx, 180, 10, lx, 180, 420);
-        beam.addColorStop(0, 'rgba(255,255,255,0.85)');
-        beam.addColorStop(0.3, 'rgba(147,197,253,0.28)');
-        beam.addColorStop(1, 'rgba(147,197,253,0)');
-        ctx.fillStyle = beam;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      });
-
-      // Court surface & net
-      ctx.fillStyle = '#d97736';
-      ctx.fillRect(0, canvas.height * 0.72, canvas.width, canvas.height * 0.28);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 5;
-      ctx.strokeRect(80, canvas.height * 0.75, canvas.width - 160, canvas.height * 0.2);
-
-      // Center volleyball net
-      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(canvas.width / 2, canvas.height * 0.42);
-      ctx.lineTo(canvas.width / 2, canvas.height * 0.85);
-      ctx.stroke();
-
-      // Dynamic volumetric volleyball in air
-      var bx = canvas.width / 2, by = canvas.height * 0.34, br = 54;
-      var ballGrad = ctx.createRadialGradient(bx - 16, by - 16, 6, bx, by, br);
-      ballGrad.addColorStop(0, '#ffffff');
-      ballGrad.addColorStop(0.6, '#facc15');
-      ballGrad.addColorStop(1, '#1d4ed8');
-      ctx.fillStyle = ballGrad;
-      ctx.beginPath();
-      ctx.arc(bx, by, br, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Bold tournament title banner
-      ctx.fillStyle = '#fde047';
-      ctx.font = '900 54px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('CHAMPIONSHIP MATCH', canvas.width / 2, 110);
-
-      // Parse VS teams if present in prompt
-      var vsMatch = prompt.match(/([a-z0-9\s]+?)\s+(?:and|vs\.?)\s+([a-z0-9\s]+?)(?:\s+on|\s*,|$)/i);
-      if (vsMatch) {
-        ctx.fillStyle = '#2563eb';
-        ctx.fillRect(60, canvas.height * 0.62, 360, 74);
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(canvas.width - 420, canvas.height * 0.62, 360, 74);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 30px system-ui, sans-serif';
-        ctx.fillText(vsMatch[1].trim().toUpperCase().slice(0, 18), 240, canvas.height * 0.62 + 48);
-        ctx.fillText(vsMatch[2].trim().toUpperCase().slice(0, 18), canvas.width - 240, canvas.height * 0.62 + 48);
-
-        ctx.fillStyle = '#facc15';
-        ctx.font = '900 52px system-ui, sans-serif';
-        ctx.fillText('VS', canvas.width / 2, canvas.height * 0.62 + 54);
+    // Puter.js Free AI Image Generator (Real FLUX / Stable Diffusion / GPT-Image in browser)
+    function generateWithPuterAi(prompt) {
+      if (!window.puter || !window.puter.ai || !window.puter.ai.txt2img) {
+        return Promise.reject('Puter unavailable');
       }
-
-      return canvas.toDataURL('image/png');
+      return window.puter.ai.txt2img(prompt, false).then(function (imgEl) {
+        if (imgEl && imgEl.src) return imgEl.src;
+        throw new Error('No image returned');
+      });
     }
 
-    function generateBestRealImage(prompt, w, h) {
-      return tryHuggingFace(prompt, w, h)
-        .catch(function () { return tryPollinations(prompt, w, h, 'flux'); })
-        .catch(function () { return tryAirforceImagine(prompt); })
-        .catch(function () { return tryPollinations(prompt, w, h, 'turbo'); })
-        .catch(function () { return renderIllustratedSceneBackup(prompt, w, h); });
+    function generateRealAiArtwork(prompt, w, h) {
+      // 1. Try Pollinations FLUX via direct <img> tag (zero CORS issues)
+      return loadPollinationsViaImgTag(prompt, w, h, 'flux')
+        // 2. Fallback to Puter.js real AI image generation
+        .catch(function () {
+          return generateWithPuterAi(prompt);
+        })
+        // 3. Fallback to Pollinations Turbo model
+        .catch(function () {
+          return loadPollinationsViaImgTag(prompt, w, h, 'turbo');
+        });
     }
 
-    // Intercept Neural Image Studio Generate clicks
     document.addEventListener(
       'click',
       function (e) {
@@ -2050,24 +1944,27 @@
 
         var richPrompt =
           cleanImagePrompt(promptBox.value) +
-          ', dramatic stadium background, realistic action photography, vibrant lighting, ' +
+          ', dynamic stadium background, realistic action players, dramatic spotlights, ' +
           styleVal +
-          ', 8k resolution';
+          ', ultra detailed, 8k';
 
         var ticks = 0;
         var watcher = setInterval(function () {
           ticks++;
           var imgs = modal.querySelectorAll('img');
           imgs.forEach(function (img) {
-            if (img.getAttribute('data-jarvis-v2')) return;
-            if (img.src && (img.src.indexOf('pollinations.ai') !== -1 || img.src.indexOf('data:image') !== -1)) {
-              img.setAttribute('data-jarvis-v2', '1');
-              img.style.opacity = '0.45';
-              generateBestRealImage(richPrompt, w, h).then(function (finalSrc) {
-                img.src = finalSrc;
+            if (img.getAttribute('data-jarvis-real-ai')) return;
+            img.setAttribute('data-jarvis-real-ai', '1');
+            img.style.opacity = '0.4';
+
+            generateRealAiArtwork(richPrompt, w, h)
+              .then(function (realUrl) {
+                img.src = realUrl;
+                img.style.opacity = '1';
+              })
+              .catch(function () {
                 img.style.opacity = '1';
               });
-            }
           });
           if (ticks > 30) clearInterval(watcher);
         }, 400);
