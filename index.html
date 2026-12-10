@@ -122,9 +122,9 @@
         <div id="quizCodeContainer" style="display:none;">
           <div style="background:rgba(34,211,238,0.1); border:1px solid rgba(34,211,238,0.35); border-radius:12px; padding:12px; margin-bottom:10px; font-size:12px; line-height:1.55; color:#e2e8f0;">
             <strong style="color:#22d3ee;">How to Run This Quiz on Any Device:</strong><br/>
-            1. Click <strong>Copy Quiz HTML Code</strong> below.<br/>
-            2. Open Notepad (Windows), TextEdit (Mac), or any code editor, paste the code, and save the file as <code>jarvis-quiz.html</code>.<br/>
-            3. Double-click <code>jarvis-quiz.html</code> (or click <strong>Launch Quiz in New Tab</strong> below) to start the interactive quiz immediately on that device!
+1. Click <strong>Copy Quiz HTML Code</strong> below.<br/>
+2. Open Notepad (Windows), TextEdit (Mac), or any code editor, paste the code, and save the file as <code>jarvis-quiz.html</code>.<br/>
+3. Double-click <code>jarvis-quiz.html</code> (or click <strong>Launch Quiz in New Tab</strong> below) to start the interactive quiz immediately on that device!
           </div>
           <div style="display:flex; gap:8px; margin-bottom:10px;">
             <button id="copyQuizHtmlCodeBtn" type="button" style="flex:1; padding:9px; border-radius:9px; border:none; background:linear-gradient(135deg,#eab308,#f97316); color:#020813; font-weight:800; font-size:12px; cursor:pointer;">📋 Copy Quiz HTML Code</button>
@@ -428,10 +428,9 @@
                   return;
                 } catch (e) {}
               }
-              var activeEmail = getActiveAccountEmail();
               var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
               if (isIOS) {
-                alert('To install JARVIS PRO App for ' + activeEmail + ':\n1. Tap Share at the bottom of Safari.\n2. Tap "Add to Home Screen".');
+                alert('To install JARVIS PRO App on iPhone/iPad:\n1. Tap the Share button (↑)\n2. Tap "Add to Home Screen"');
               } else {
                 alert('To install JARVIS PRO App from this New Pro URL:\n• Click "Install App" in the top bar (or the Install icon in Chrome/Edge address bar).');
               }
@@ -1360,6 +1359,11 @@
               latestForcedReply = '';
               reportChatMessage(rawQuery, 'user');
 
+              // Multilingual Native-Script Directive Hook
+              var langSuffix = window.__jarvisBuildLanguageDirective
+                ? window.__jarvisBuildLanguageDirective(rawQuery)
+                : '';
+
               // A. Google Forms or Google Docs direct prompt request
               if (/google\s*forms?/i.test(rawQuery) && /(make|create|quiz|quizz)/i.test(rawQuery)) {
                 var gfTopic = rawQuery.replace(/.*(?:of|on|about)\s+/i, '').trim() || 'The Little Prince';
@@ -1442,15 +1446,17 @@
                 return;
               }
 
-              // D. General Chat + Forbidden-Letter Enforcement + Google Search Grounding
+              // D. General Chat + Language Native Script + Forbidden-Letter Enforcement + Google Search Grounding
               if (!needsLiveGoogleSearch(rawQuery) || rawQuery.indexOf('[LIVE GOOGLE') !== -1) {
+                var enrichedGeneral = rawQuery + langSuffix;
                 if (bannedLetters.length > 0) {
-                  var banInstruction =
-                    rawQuery +
+                  enrichedGeneral +=
                     ' (Reply using short words without letters ' +
                     bannedLetters.map(function (c) { return c.toUpperCase(); }).join(' or ') +
                     ')';
-                  setReactInputValue(inputEl, banInstruction);
+                }
+                if (enrichedGeneral !== rawQuery) {
+                  setReactInputValue(inputEl, enrichedGeneral);
                 }
                 bypassInterceptOnce = true;
                 submitReactChat(inputEl);
@@ -1478,10 +1484,13 @@
 
                   var groundedPrompt =
                     rawQuery +
+                    langSuffix +
                     '\n\n[LIVE GOOGLE SEARCH — Today is ' + todayStr + '. Summarize these verified results directly:]\n' +
                     contextLines;
 
                   setReactInputValue(inputEl, groundedPrompt);
+                } else if (langSuffix) {
+                  setReactInputValue(inputEl, rawQuery + langSuffix);
                 }
 
                 setTimeout(function () {
@@ -1852,381 +1861,638 @@
         }, 1500);
       });
     </script>
-<!-- Free Serverless AI Image SDK (No API key & No CORS block) -->
-<script src="https://js.puter.com/v2/"></script>
-<script>
-  (function () {
-    function cleanImagePrompt(raw) {
-      return (raw || '')
-        .replace(/\bwolly\s*ball\b/gi, 'volleyball')
-        .replace(/\bfoot\s*bal\b/gi, 'football')
-        .replace(/^generate\s+(an?\s+)?image\s+of\s+/i, '')
-        .trim();
-    }
 
-    // Load Pollinations directly via <img> tag (avoids CORS fetch() failure!)
-    function loadPollinationsViaImgTag(prompt, w, h, modelName) {
-      return new Promise(function (resolve, reject) {
-        var seed = Math.floor(Math.random() * 999999999);
-        var url =
-          'https://image.pollinations.ai/prompt/' +
-          encodeURIComponent(prompt) +
-          '?width=' + w +
-          '&height=' + h +
-          '&seed=' + seed +
-          '&model=' + modelName +
-          '&nologo=true';
+    <!-- Free Serverless AI Image SDK (No API key & No CORS block) -->
+    <script src="https://js.puter.com/v2/"></script>
+    <script>
+      (function () {
+        function cleanImagePrompt(raw) {
+          return (raw || '')
+            .replace(/\bwolly\s*ball\b/gi, 'volleyball')
+            .replace(/\bfoot\s*bal\b/gi, 'football')
+            .replace(/^generate\s+(an?\s+)?image\s+of\s+/i, '')
+            .trim();
+        }
 
-        var probe = new Image();
-        var timer = setTimeout(function () {
-          reject('Timed out');
-        }, 16000);
+        function loadPollinationsViaImgTag(prompt, w, h, modelName) {
+          return new Promise(function (resolve, reject) {
+            var seed = Math.floor(Math.random() * 999999999);
+            var url =
+              'https://image.pollinations.ai/prompt/' +
+              encodeURIComponent(prompt) +
+              '?width=' + w +
+              '&height=' + h +
+              '&seed=' + seed +
+              '&model=' + modelName +
+              '&nologo=true';
 
-        probe.onload = function () {
-          clearTimeout(timer);
-          // Reject Pollinations' 1024x576 "Busy right now" card when square/portrait was requested
-          if (probe.naturalWidth === 1024 && probe.naturalHeight === 576 && w === h) {
-            return reject('Busy card');
-          }
-          resolve(url);
-        };
-        probe.onerror = function () {
-          clearTimeout(timer);
-          reject('Load error');
-        };
-        probe.src = url;
-      });
-    }
+            var probe = new Image();
+            var timer = setTimeout(function () {
+              reject('Timed out');
+            }, 16000);
 
-    // Puter.js Free AI Image Generator (Real FLUX / Stable Diffusion / GPT-Image in browser)
-    function generateWithPuterAi(prompt) {
-      if (!window.puter || !window.puter.ai || !window.puter.ai.txt2img) {
-        return Promise.reject('Puter unavailable');
-      }
-      return window.puter.ai.txt2img(prompt, false).then(function (imgEl) {
-        if (imgEl && imgEl.src) return imgEl.src;
-        throw new Error('No image returned');
-      });
-    }
-
-    function generateRealAiArtwork(prompt, w, h) {
-      // 1. Try Pollinations FLUX via direct <img> tag (zero CORS issues)
-      return loadPollinationsViaImgTag(prompt, w, h, 'flux')
-        // 2. Fallback to Puter.js real AI image generation
-        .catch(function () {
-          return generateWithPuterAi(prompt);
-        })
-        // 3. Fallback to Pollinations Turbo model
-        .catch(function () {
-          return loadPollinationsViaImgTag(prompt, w, h, 'turbo');
-        });
-    }
-
-    document.addEventListener(
-      'click',
-      function (e) {
-        var btn = e.target && e.target.closest('button');
-        if (!btn || !/Generate/i.test(btn.textContent || '')) return;
-
-        var modal = btn.closest('div[class*="fixed"], div[style*="fixed"]') || document.body;
-        if (!/Neural Image Studio/i.test(modal.innerText || '')) return;
-
-        var promptBox = modal.querySelector('textarea, input[type="text"]');
-        if (!promptBox || !promptBox.value.trim()) return;
-
-        var selects = modal.querySelectorAll('select');
-        var styleVal = selects[0] ? selects[0].value : 'Cinematic Photoreal 8K';
-        var ratioVal = selects[1] ? selects[1].value : '1:1 Square';
-
-        var w = 1024, h = 1024;
-        if (/16:9/.test(ratioVal)) { w = 1280; h = 720; }
-        if (/9:16/.test(ratioVal)) { w = 720; h = 1280; }
-
-        var richPrompt =
-          cleanImagePrompt(promptBox.value) +
-          ', dynamic stadium background, realistic action players, dramatic spotlights, ' +
-          styleVal +
-          ', ultra detailed, 8k';
-
-        var ticks = 0;
-        var watcher = setInterval(function () {
-          ticks++;
-          var imgs = modal.querySelectorAll('img');
-          imgs.forEach(function (img) {
-            if (img.getAttribute('data-jarvis-real-ai')) return;
-            img.setAttribute('data-jarvis-real-ai', '1');
-            img.style.opacity = '0.4';
-
-            generateRealAiArtwork(richPrompt, w, h)
-              .then(function (realUrl) {
-                img.src = realUrl;
-                img.style.opacity = '1';
-              })
-              .catch(function () {
-                img.style.opacity = '1';
-              });
+            probe.onload = function () {
+              clearTimeout(timer);
+              if (probe.naturalWidth === 1024 && probe.naturalHeight === 576 && w === h) {
+                return reject('Busy card');
+              }
+              resolve(url);
+            };
+            probe.onerror = function () {
+              clearTimeout(timer);
+              reject('Load error');
+            };
+            probe.src = url;
           });
-          if (ticks > 30) clearInterval(watcher);
-        }, 400);
-      },
-      true
-    );
-  })();
-</script>
+        }
+
+        function generateWithPuterAi(prompt) {
+          if (!window.puter || !window.puter.ai || !window.puter.ai.txt2img) {
+            return Promise.reject('Puter unavailable');
+          }
+          return window.puter.ai.txt2img(prompt, false).then(function (imgEl) {
+            if (imgEl && imgEl.src) return imgEl.src;
+            throw new Error('No image returned');
+          });
+        }
+
+        function generateRealAiArtwork(prompt, w, h) {
+          return loadPollinationsViaImgTag(prompt, w, h, 'flux')
+            .catch(function () {
+              return generateWithPuterAi(prompt);
+            })
+            .catch(function () {
+              return loadPollinationsViaImgTag(prompt, w, h, 'turbo');
+            });
+        }
+
+        document.addEventListener(
+          'click',
+          function (e) {
+            var btn = e.target && e.target.closest('button');
+            if (!btn || !/Generate/i.test(btn.textContent || '')) return;
+
+            var modal = btn.closest('div[class*="fixed"], div[style*="fixed"]') || document.body;
+            if (!/Neural Image Studio/i.test(modal.innerText || '')) return;
+
+            var promptBox = modal.querySelector('textarea, input[type="text"]');
+            if (!promptBox || !promptBox.value.trim()) return;
+
+            var selects = modal.querySelectorAll('select');
+            var styleVal = selects[0] ? selects[0].value : 'Cinematic Photoreal 8K';
+            var ratioVal = selects[1] ? selects[1].value : '1:1 Square';
+
+            var w = 1024, h = 1024;
+            if (/16:9/.test(ratioVal)) { w = 1280; h = 720; }
+            if (/9:16/.test(ratioVal)) { w = 720; h = 1280; }
+
+            var richPrompt =
+              cleanImagePrompt(promptBox.value) +
+              ', dynamic stadium background, realistic action players, dramatic spotlights, ' +
+              styleVal +
+              ', ultra detailed, 8k';
+
+            var ticks = 0;
+            var watcher = setInterval(function () {
+              ticks++;
+              var imgs = modal.querySelectorAll('img');
+              imgs.forEach(function (img) {
+                if (img.getAttribute('data-jarvis-real-ai')) return;
+                img.setAttribute('data-jarvis-real-ai', '1');
+                img.style.opacity = '0.4';
+
+                generateRealAiArtwork(richPrompt, w, h)
+                  .then(function (realUrl) {
+                    img.src = realUrl;
+                    img.style.opacity = '1';
+                  })
+                  .catch(function () {
+                    img.style.opacity = '1';
+                  });
+              });
+              if (ticks > 30) clearInterval(watcher);
+            }, 400);
+          },
+          true
+        );
+      })();
+    </script>
+
     <!-- EDITABLE WORKSHEET STUDIO & IMAGE/DOC EXPORTER MODAL -->
-<div id="jarvisWorksheetEditorModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,8,19,0.92); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
-  <div style="width:min(820px, 96vw); background:#061224; border:1px solid rgba(34,211,238,0.55); border-radius:18px; padding:20px; color:#f1f5f9; box-shadow:0 24px 80px rgba(0,0,0,0.95); max-height:92vh; display:flex; flex-direction:column;">
-    <!-- Header -->
-    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(34,211,238,0.25); padding-bottom:10px; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
-      <div>
-        <div style="font-size:10px; font-weight:800; color:#22d3ee; letter-spacing:0.06em;">📄 JARVIS WORKSHEET & DOCUMENT STUDIO</div>
-        <h3 style="margin:2px 0 0; font-size:17px; color:#fff;">Edit Worksheet (Google Docs Mode) & Download</h3>
+    <div id="jarvisWorksheetEditorModal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,8,19,0.92); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif;">
+      <div style="width:min(820px, 96vw); background:#061224; border:1px solid rgba(34,211,238,0.55); border-radius:18px; padding:20px; color:#f1f5f9; box-shadow:0 24px 80px rgba(0,0,0,0.95); max-height:92vh; display:flex; flex-direction:column;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(34,211,238,0.25); padding-bottom:10px; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-size:10px; font-weight:800; color:#22d3ee; letter-spacing:0.06em;">📄 JARVIS WORKSHEET & DOCUMENT STUDIO</div>
+            <h3 style="margin:2px 0 0; font-size:17px; color:#fff;">Edit Worksheet (Google Docs Mode) & Download</h3>
+          </div>
+          <button id="closeWsEditorModalBtn" type="button" style="background:rgba(148,163,184,0.18); border:none; border-radius:8px; color:#cbd5e1; padding:6px 11px; cursor:pointer; font-weight:700;">✕</button>
+        </div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; padding:8px; border-radius:10px; background:#020813; border:1px solid rgba(34,211,238,0.3);">
+          <button type="button" data-ws-cmd="bold" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; font-weight:800; font-size:12px; cursor:pointer;">B</button>
+          <button type="button" data-ws-cmd="italic" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; font-style:italic; font-size:12px; cursor:pointer;">I</button>
+          <button type="button" data-ws-cmd="underline" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; text-decoration:underline; font-size:12px; cursor:pointer;">U</button>
+          <button id="wsAddQuestionBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid rgba(34,211,238,0.5); background:rgba(34,211,238,0.14); color:#22d3ee; font-weight:700; font-size:12px; cursor:pointer;">➕ Add Question</button>
+          <button id="wsAddAnswerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid rgba(16,185,129,0.5); background:rgba(16,185,129,0.14); color:#4ade80; font-weight:700; font-size:12px; cursor:pointer;">✓ Add Answer Key</button>
+          <button id="wsAddDividerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#cbd5e1; font-weight:700; font-size:12px; cursor:pointer;">— Section Line</button>
+        </div>
+
+        <div id="wsPaperSheet" contenteditable="true" spellcheck="true" style="flex:1; min-height:290px; max-height:52vh; overflow-y:auto; background:#ffffff; color:#0f172a; border-radius:10px; padding:28px 32px; font-family:'Segoe UI',Arial,sans-serif; font-size:14px; line-height:1.65; outline:none; box-shadow:inset 0 0 0 1px #cbd5e1; white-space:pre-wrap;"></div>
+
+        <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+          <button id="wsDownloadDocBtn" type="button" style="flex:1; min-width:190px; padding:11px 14px; border-radius:10px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:800; font-size:12.5px; cursor:pointer;">
+            📄 Download as Worksheet (.DOC)
+          </button>
+          <button id="wsDownloadImgBtn" type="button" style="flex:1; min-width:190px; padding:11px 14px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:12.5px; cursor:pointer;">
+            🖼️ Download as Image (.PNG)
+          </button>
+          <button id="wsPrintPdfBtn" type="button" style="padding:11px 14px; border-radius:10px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-weight:800; font-size:12.5px; cursor:pointer;">
+            🖨️ Save PDF / Print
+          </button>
+        </div>
       </div>
-      <button id="closeWsEditorModalBtn" type="button" style="background:rgba(148,163,184,0.18); border:none; border-radius:8px; color:#cbd5e1; padding:6px 11px; cursor:pointer; font-weight:700;">✕</button>
     </div>
 
-    <!-- Google Docs-Style Quick Toolbar -->
-    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; padding:8px; border-radius:10px; background:#020813; border:1px solid rgba(34,211,238,0.3);">
-      <button type="button" data-ws-cmd="bold" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; font-weight:800; font-size:12px; cursor:pointer;">B</button>
-      <button type="button" data-ws-cmd="italic" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; font-style:italic; font-size:12px; cursor:pointer;">I</button>
-      <button type="button" data-ws-cmd="underline" style="padding:5px 10px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#fff; text-decoration:underline; font-size:12px; cursor:pointer;">U</button>
-      <button id="wsAddQuestionBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid rgba(34,211,238,0.5); background:rgba(34,211,238,0.14); color:#22d3ee; font-weight:700; font-size:12px; cursor:pointer;">➕ Add Question</button>
-      <button id="wsAddAnswerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid rgba(16,185,129,0.5); background:rgba(16,185,129,0.14); color:#4ade80; font-weight:700; font-size:12px; cursor:pointer;">✓ Add Answer Key</button>
-      <button id="wsAddDividerBtn" type="button" style="padding:5px 11px; border-radius:6px; border:1px solid #334155; background:#0b172a; color:#cbd5e1; font-weight:700; font-size:12px; cursor:pointer;">— Section Line</button>
-    </div>
+    <script>
+      (function () {
+        var modal = document.getElementById('jarvisWorksheetEditorModal');
+        var paper = document.getElementById('wsPaperSheet');
 
-    <!-- Clean White Paper Editable Sheet (Like Google Docs) -->
-    <div id="wsPaperSheet" contenteditable="true" spellcheck="true" style="flex:1; min-height:290px; max-height:52vh; overflow-y:auto; background:#ffffff; color:#0f172a; border-radius:10px; padding:28px 32px; font-family:'Segoe UI',Arial,sans-serif; font-size:14px; line-height:1.65; outline:none; box-shadow:inset 0 0 0 1px #cbd5e1; white-space:pre-wrap;"></div>
+        document.getElementById('closeWsEditorModalBtn').addEventListener('click', function () {
+          modal.style.display = 'none';
+        });
 
-    <!-- Bottom Export Buttons -->
-    <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
-      <button id="wsDownloadDocBtn" type="button" style="flex:1; min-width:190px; padding:11px 14px; border-radius:10px; border:none; background:linear-gradient(135deg,#06b6d4,#2563eb); color:#fff; font-weight:800; font-size:12.5px; cursor:pointer;">
-        📄 Download as Worksheet (.DOC)
-      </button>
-      <button id="wsDownloadImgBtn" type="button" style="flex:1; min-width:190px; padding:11px 14px; border-radius:10px; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-weight:800; font-size:12.5px; cursor:pointer;">
-        🖼️ Download as Image (.PNG)
-      </button>
-      <button id="wsPrintPdfBtn" type="button" style="padding:11px 14px; border-radius:10px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-weight:800; font-size:12.5px; cursor:pointer;">
-        🖨️ Save PDF / Print
-      </button>
-    </div>
-  </div>
-</div>
+        document.querySelectorAll('[data-ws-cmd]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            paper.focus();
+            document.execCommand(btn.getAttribute('data-ws-cmd'), false, null);
+          });
+        });
 
-<script>
-  (function () {
-    var modal = document.getElementById('jarvisWorksheetEditorModal');
-    var paper = document.getElementById('wsPaperSheet');
+        document.getElementById('wsAddQuestionBtn').addEventListener('click', function () {
+          paper.focus();
+          var div = document.createElement('div');
+          div.style.marginTop = '12px';
+          div.innerHTML = '<strong>New Question:</strong> Write your question here... <em>(Marks: 5)</em><br/>Answer space: _________________________________________________';
+          paper.appendChild(div);
+          paper.scrollTop = paper.scrollHeight;
+        });
 
-    document.getElementById('closeWsEditorModalBtn').addEventListener('click', function () {
-      modal.style.display = 'none';
-    });
+        document.getElementById('wsAddAnswerBtn').addEventListener('click', function () {
+          paper.focus();
+          var div = document.createElement('div');
+          div.style.marginTop = '8px';
+          div.style.color = '#065f46';
+          div.innerHTML = '<strong>✓ Answer:</strong> Type the solution or marking scheme here...';
+          paper.appendChild(div);
+          paper.scrollTop = paper.scrollHeight;
+        });
 
-    // Formatting buttons (Bold, Italic, Underline)
-    document.querySelectorAll('[data-ws-cmd]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        paper.focus();
-        document.execCommand(btn.getAttribute('data-ws-cmd'), false, null);
-      });
-    });
+        document.getElementById('wsAddDividerBtn').addEventListener('click', function () {
+          paper.focus();
+          var hr = document.createElement('hr');
+          hr.style.border = 'none';
+          hr.style.borderTop = '1px solid #94a3b8';
+          hr.style.margin = '14px 0';
+          paper.appendChild(hr);
+        });
 
-    // Insert new Question block at cursor or bottom
-    document.getElementById('wsAddQuestionBtn').addEventListener('click', function () {
-      paper.focus();
-      var div = document.createElement('div');
-      div.style.marginTop = '12px';
-      div.innerHTML = '<strong>New Question:</strong> Write your question here... <em>(Marks: 5)</em><br/>Answer space: _________________________________________________';
-      paper.appendChild(div);
-      paper.scrollTop = paper.scrollHeight;
-    });
+        function openWorksheetFromMessageText(rawText) {
+          var lines = (rawText || '').trim().split('\n');
+          var title = lines[0] || 'JARVIS Worksheet';
+          var body = lines.slice(1).join('\n').trim();
 
-    // Insert Answer block
-    document.getElementById('wsAddAnswerBtn').addEventListener('click', function () {
-      paper.focus();
-      var div = document.createElement('div');
-      div.style.marginTop = '8px';
-      div.style.color = '#065f46';
-      div.innerHTML = '<strong>✓ Answer:</strong> Type the solution or marking scheme here...';
-      paper.appendChild(div);
-      paper.scrollTop = paper.scrollHeight;
-    });
+          paper.innerHTML =
+            '<div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">' +
+              '<div style="font-size:20px; font-weight:800; color:#0f172a;">' + escapeHtml(title) + '</div>' +
+              '<div style="font-size:12px; color:#475569; margin-top:4px;">Name: _______________________    Date: _______________    Score: _______</div>' +
+            '</div>' +
+            '<div>' + escapeHtml(body || title).replace(/\n/g, '<br/>') + '</div>';
 
-    // Insert Section Divider
-    document.getElementById('wsAddDividerBtn').addEventListener('click', function () {
-      paper.focus();
-      var hr = document.createElement('hr');
-      hr.style.border = 'none';
-      hr.style.borderTop = '1px solid #94a3b8';
-      hr.style.margin = '14px 0';
-      paper.appendChild(hr);
-    });
-
-    // Open Worksheet Studio populated with the exact JARVIS message text
-    function openWorksheetFromMessageText(rawText) {
-      var lines = (rawText || '').trim().split('\n');
-      var title = lines[0] || 'JARVIS Worksheet';
-      var body = lines.slice(1).join('\n').trim();
-
-      paper.innerHTML =
-        '<div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">' +
-          '<div style="font-size:20px; font-weight:800; color:#0f172a;">' + escapeHtml(title) + '</div>' +
-          '<div style="font-size:12px; color:#475569; margin-top:4px;">Name: _______________________    Date: _______________    Score: _______</div>' +
-        '</div>' +
-        '<div>' + escapeHtml(body || title).replace(/\n/g, '<br/>') + '</div>';
-
-      modal.style.display = 'flex';
-    }
-
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>');
-    }
-
-    // 1. Download as Editable Word Worksheet (.doc)
-    document.getElementById('wsDownloadDocBtn').addEventListener('click', function () {
-      var htmlDoc =
-        '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-        '<head><meta charset="utf-8"><title>JARVIS Worksheet</title></head>' +
-        '<body style="font-family:Arial,sans-serif;line-height:1.6;padding:24px;">' +
-        paper.innerHTML +
-        '</body></html>';
-      var blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'JARVIS-Worksheet-' + Date.now() + '.doc';
-      a.click();
-    });
-
-    // 2. Download as High-Resolution PNG Image (Renders the edited worksheet cleanly onto a canvas)
-    document.getElementById('wsDownloadImgBtn').addEventListener('click', function () {
-      var text = paper.innerText || '';
-      var rawLines = text.split('\n');
-      var width = 1100;
-      var padding = 60;
-      var maxLineWidth = width - padding * 2;
-      var lineHeight = 32;
-
-      var measureCanvas = document.createElement('canvas');
-      var mCtx = measureCanvas.getContext('2d');
-      mCtx.font = '22px Segoe UI, Arial, sans-serif';
-
-      var wrappedLines = [];
-      rawLines.forEach(function (line, idx) {
-        if (!line.trim()) {
-          wrappedLines.push({ text: '', bold: false });
-          return;
+          modal.style.display = 'flex';
         }
-        var isHeader = idx === 0;
-        mCtx.font = isHeader ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
-        var words = line.split(' ');
-        var current = '';
-        words.forEach(function (w) {
-          var test = current ? current + ' ' + w : w;
-          if (mCtx.measureText(test).width > maxLineWidth) {
-            wrappedLines.push({ text: current, bold: isHeader });
-            current = w;
+
+        function escapeHtml(str) {
+          return str
+            .replace(/&/g, '&')
+            .replace(/</g, '<')
+            .replace(/>/g, '>');
+        }
+
+        document.getElementById('wsDownloadDocBtn').addEventListener('click', function () {
+          var htmlDoc =
+            '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+            '<head><meta charset="utf-8"><title>JARVIS Worksheet</title></head>' +
+            '<body style="font-family:Arial,sans-serif;line-height:1.6;padding:24px;">' +
+            paper.innerHTML +
+            '</body></html>';
+          var blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'JARVIS-Worksheet-' + Date.now() + '.doc';
+          a.click();
+        });
+
+        document.getElementById('wsDownloadImgBtn').addEventListener('click', function () {
+          var text = paper.innerText || '';
+          var rawLines = text.split('\n');
+          var width = 1100;
+          var padding = 60;
+          var maxLineWidth = width - padding * 2;
+          var lineHeight = 32;
+
+          var measureCanvas = document.createElement('canvas');
+          var mCtx = measureCanvas.getContext('2d');
+          mCtx.font = '22px Segoe UI, Arial, sans-serif';
+
+          var wrappedLines = [];
+          rawLines.forEach(function (line, idx) {
+            if (!line.trim()) {
+              wrappedLines.push({ text: '', bold: false });
+              return;
+            }
+            var isHeader = idx === 0;
+            mCtx.font = isHeader ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
+            var words = line.split(' ');
+            var current = '';
+            words.forEach(function (w) {
+              var test = current ? current + ' ' + w : w;
+              if (mCtx.measureText(test).width > maxLineWidth) {
+                wrappedLines.push({ text: current, bold: isHeader });
+                current = w;
+              } else {
+                current = test;
+              }
+            });
+            if (current) wrappedLines.push({ text: current, bold: isHeader });
+          });
+
+          var height = Math.max(700, padding * 2 + wrappedLines.length * lineHeight + 50);
+          var canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          var ctx = canvas.getContext('2d');
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(24, 24, width - 48, height - 48);
+
+          var y = padding + 20;
+          wrappedLines.forEach(function (item) {
+            ctx.fillStyle = item.bold ? '#0f172a' : '#1e293b';
+            ctx.font = item.bold ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
+            ctx.fillText(item.text, padding, y);
+            if (item.bold) {
+              ctx.strokeStyle = '#0f172a';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(padding, y + 12);
+              ctx.lineTo(width - padding, y + 12);
+              ctx.stroke();
+              y += 16;
+            }
+            y += lineHeight;
+          });
+
+          var link = document.createElement('a');
+          link.download = 'JARVIS-Worksheet-' + Date.now() + '.png';
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        });
+
+        document.getElementById('wsPrintPdfBtn').addEventListener('click', function () {
+          var win = window.open('', '_blank');
+          if (!win) return;
+          win.document.write(
+            '<html><head><title>JARVIS Worksheet</title></head>' +
+            '<body style="font-family:Arial,sans-serif;padding:32px;line-height:1.6;">' +
+            paper.innerHTML +
+            '<script>window.onload=function(){window.print();};<\/script></body></html>'
+          );
+          win.document.close();
+        });
+
+        function injectDownloadButtonOnMessages() {
+          var root = document.getElementById('root');
+          if (!root) return;
+
+          var jarvisBadges = Array.from(root.querySelectorAll('div, span')).filter(function (el) {
+            return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
+          });
+
+          jarvisBadges.forEach(function (badge) {
+            var headerRow = badge.parentElement;
+            if (!headerRow || headerRow.querySelector('.jarvis-ws-dl-btn')) return;
+
+            var actionContainer = headerRow.querySelector('div:last-child') || headerRow;
+            var messageCard = headerRow.parentElement;
+            if (!messageCard) return;
+
+            var dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.className = 'jarvis-ws-dl-btn';
+            dlBtn.title = 'Edit in Worksheet Mode & Download (.DOC / Image)';
+            dlBtn.innerHTML = '⬇';
+            dlBtn.style.cssText =
+              'margin-left:6px; padding:2px 7px; border-radius:6px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-size:11px; font-weight:800; cursor:pointer; line-height:1.2;';
+
+            dlBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              var clone = messageCard.cloneNode(true);
+              var firstChild = clone.firstElementChild;
+              if (firstChild && /JARVIS/.test(firstChild.textContent || '')) {
+                firstChild.remove();
+              }
+              var cleanText = (clone.innerText || clone.textContent || '').trim();
+              openWorksheetFromMessageText(cleanText);
+            });
+
+            actionContainer.appendChild(dlBtn);
+          });
+        }
+
+        setInterval(injectDownloadButtonOnMessages, 700);
+      })();
+    </script>
+
+    <!-- =====================================================================
+         UNIVERSAL MULTILINGUAL ENGINE (ALL LANGUAGES + NATIVE URDU SCRIPT + VOICE)
+         ===================================================================== -->
+    <script>
+      (function () {
+        var LANG_CATALOG = [
+          { code: 'auto', label: '🌐 Auto', bcp47: 'ur-PK', name: 'Auto-Detect', nativeName: 'Auto' },
+          { code: 'ur', label: '🇵🇰 اردو (Urdu)', bcp47: 'ur-PK', name: 'Urdu', nativeName: 'اردو' },
+          { code: 'ur-roman', label: '🇵🇰 Urdu English', bcp47: 'ur-PK', name: 'Roman Urdu', nativeName: 'Roman Urdu' },
+          { code: 'en', label: '🇺🇸 English', bcp47: 'en-US', name: 'English', nativeName: 'English' },
+          { code: 'ar', label: '🇸🇦 العربية (Arabic)', bcp47: 'ar-SA', name: 'Arabic', nativeName: 'العربية' },
+          { code: 'hi', label: '🇮🇳 हिन्दी (Hindi)', bcp47: 'hi-IN', name: 'Hindi', nativeName: 'हिन्दी' },
+          { code: 'pa', label: '🇵🇰 ਪੰਜਾਬੀ / پنجابی', bcp47: 'pa-IN', name: 'Punjabi', nativeName: 'پنجابی' },
+          { code: 'es', label: '🇪🇸 Español', bcp47: 'es-ES', name: 'Spanish', nativeName: 'Español' },
+          { code: 'fr', label: '🇫🇷 Français', bcp47: 'fr-FR', name: 'French', nativeName: 'Français' },
+          { code: 'de', label: '🇩🇪 Deutsch', bcp47: 'de-DE', name: 'German', nativeName: 'Deutsch' },
+          { code: 'tr', label: '🇹🇷 Türkçe', bcp47: 'tr-TR', name: 'Turkish', nativeName: 'Türkçe' },
+          { code: 'zh', label: '🇨🇳 中文 (Chinese)', bcp47: 'zh-CN', name: 'Chinese', nativeName: '中文' },
+          { code: 'ja', label: '🇯🇵 日本語 (Japanese)', bcp47: 'ja-JP', name: 'Japanese', nativeName: '日本語' },
+          { code: 'ko', label: '🇰🇷 한국어 (Korean)', bcp47: 'ko-KR', name: 'Korean', nativeName: '한국어' },
+          { code: 'ru', label: '🇷🇺 Русский (Russian)', bcp47: 'ru-RU', name: 'Russian', nativeName: 'Русский' },
+          { code: 'pt', label: '🇧🇷 Português', bcp47: 'pt-BR', name: 'Portuguese', nativeName: 'Português' },
+          { code: 'it', label: '🇮🇹 Italiano', bcp47: 'it-IT', name: 'Italian', nativeName: 'Italiano' }
+        ];
+
+        var activeLangCode = localStorage.getItem('jarvis_universal_lang_v1') || 'auto';
+
+        function getLangObj(code) {
+          return LANG_CATALOG.find(function (l) { return l.code === code; }) || LANG_CATALOG[0];
+        }
+
+        function setActiveLanguage(code) {
+          activeLangCode = code;
+          localStorage.setItem('jarvis_universal_lang_v1', code);
+          var sel = document.getElementById('jarvisUniversalLangSelect');
+          if (sel && sel.value !== code) sel.value = code;
+        }
+
+        // 1. Detect language switch commands ("talk to me in Urdu", "speak in Arabic", "write in Urdu English", etc.)
+        function detectLanguageFromPrompt(rawText) {
+          var q = (rawText || '').trim();
+          var lower = q.toLowerCase();
+
+          // Explicit Roman Urdu ("Urdu English" / "Roman Urdu") check
+          if (/\b(urdu\s*english|roman\s*urdu|urdu\s+in\s+english|english\s+urdu)\b/i.test(lower)) {
+            setActiveLanguage('ur-roman');
+            return 'ur-roman';
+          }
+
+          // Native Urdu script request ("in Urdu", "in Urdy", "talk to me in Urdu", "speak Urdu")
+          if (/\b(in\s+urd[uy]|speak\s+urd[uy]|talk\s+(to\s+me\s+)?in\s+urd[uy]|reply\s+in\s+urd[uy]|write\s+in\s+urd[uy])\b/i.test(lower)) {
+            setActiveLanguage('ur');
+            return 'ur';
+          }
+
+          // Other named languages
+          var namedMap = [
+            { re: /\b(in\s+arabic|speak\s+arabic|talk\s+(to\s+me\s+)?in\s+arabic)\b/i, code: 'ar' },
+            { re: /\b(in\s+hindi|speak\s+hindi|talk\s+(to\s+me\s+)?in\s+hindi)\b/i, code: 'hi' },
+            { re: /\b(in\s+punjabi|speak\s+punjabi|talk\s+(to\s+me\s+)?in\s+punjabi)\b/i, code: 'pa' },
+            { re: /\b(in\s+spanish|speak\s+spanish|en\s+español)\b/i, code: 'es' },
+            { re: /\b(in\s+french|speak\s+french|en\s+français)\b/i, code: 'fr' },
+            { re: /\b(in\s+german|speak\s+german|auf\s+deutsch)\b/i, code: 'de' },
+            { re: /\b(in\s+turkish|speak\s+turkish|türkçe)\b/i, code: 'tr' },
+            { re: /\b(in\s+chinese|speak\s+chinese|mandarin)\b/i, code: 'zh' },
+            { re: /\b(in\s+japanese|speak\s+japanese)\b/i, code: 'ja' },
+            { re: /\b(in\s+korean|speak\s+korean)\b/i, code: 'ko' },
+            { re: /\b(in\s+russian|speak\s+russian)\b/i, code: 'ru' },
+            { re: /\b(in\s+portuguese|speak\s+portuguese)\b/i, code: 'pt' },
+            { re: /\b(in\s+italian|speak\s+italian)\b/i, code: 'it' },
+            { re: /\b(in\s+english|speak\s+english|talk\s+(to\s+me\s+)?in\s+english)\b/i, code: 'en' }
+          ];
+          for (var i = 0; i < namedMap.length; i++) {
+            if (namedMap[i].re.test(lower)) {
+              setActiveLanguage(namedMap[i].code);
+              return namedMap[i].code;
+            }
+          }
+
+          // Script detection directly from user's typed or spoken message
+          if (/[\u0679\u0688\u0691\u06BA\u06BE\u06C1\u06D2]/.test(q)) {
+            setActiveLanguage('ur');
+            return 'ur';
+          }
+          if (/[\u0600-\u06FF]/.test(q)) {
+            return activeLangCode === 'ur' ? 'ur' : 'ar';
+          }
+          if (/[\u0900-\u097F]/.test(q)) return 'hi';
+          if (/[\u4E00-\u9FFF]/.test(q)) return 'zh';
+          if (/[\u3040-\u30FF]/.test(q)) return 'ja';
+          if (/[\uAC00-\uD7AF]/.test(q)) return 'ko';
+          if (/[\u0400-\u04FF]/.test(q)) return 'ru';
+
+          return activeLangCode;
+        }
+
+        // Exposed helper used by handleUserMessageSubmit to enforce native script
+        window.__jarvisBuildLanguageDirective = function (rawQuery) {
+          var targetCode = detectLanguageFromPrompt(rawQuery);
+          if (!targetCode || targetCode === 'auto' || targetCode === 'en') return '';
+
+          if (targetCode === 'ur') {
+            return '\n\n[CRITICAL LANGUAGE RULE: Reply ONLY in pure native Urdu Nastaliq script (اردو حروف تہجی جیسے: السلام علیکم، میں آپ کی کیا مدد کر سکتا ہوں؟). DO NOT use Roman Urdu or English letters.]';
+          }
+          if (targetCode === 'ur-roman') {
+            return '\n\n[LANGUAGE RULE: Reply in Roman Urdu (Urdu written using English alphabet, e.g., "Main aap ki kya madad kar sakta hoon?").]';
+          }
+          var langInfo = getLangObj(targetCode);
+          return '\n\n[CRITICAL LANGUAGE RULE: Reply completely in ' + langInfo.name + ' (' + langInfo.nativeName + ') using its native script.]';
+        };
+
+        // 2. Detect BCP-47 speech language from any message text (so TTS always reads Urdu in Urdu, Arabic in Arabic, etc.)
+        function detectSpeechBcp47ForText(text) {
+          var t = (text || '').trim();
+          // Urdu-specific Arabic block characters (ٹ ڈ ڑ ں ھ ہ ے) or Urdu words
+          if (/[\u0679\u0688\u0691\u06BA\u06BE\u06C1\u06D2]/.test(t) || /(ہے|ہیں|ہوں|کا|کی|کے|میں|آپ|کیا|اور|نہیں|تھا|تھی)/.test(t)) {
+            return 'ur-PK';
+          }
+          if (/[\u0600-\u06FF]/.test(t)) return activeLangCode === 'ur' ? 'ur-PK' : 'ar-SA';
+          if (/[\u0900-\u097F]/.test(t)) return 'hi-IN';
+          if (/[\u0A00-\u0A7F]/.test(t)) return 'pa-IN';
+          if (/[\u4E00-\u9FFF]/.test(t)) return 'zh-CN';
+          if (/[\u3040-\u30FF]/.test(t)) return 'ja-JP';
+          if (/[\uAC00-\uD7AF]/.test(t)) return 'ko-KR';
+          if (/[\u0400-\u04FF]/.test(t)) return 'ru-RU';
+
+          if (activeLangCode && activeLangCode !== 'auto' && activeLangCode !== 'ur-roman') {
+            return getLangObj(activeLangCode).bcp47;
+          }
+          return 'en-US';
+        }
+
+        // 3. Patch SpeechRecognition so speaking Urdu (or any selected language) is understood & auto-replied
+        var NativeSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (NativeSR) {
+          var PatchedSR = function () {
+            var rec = new NativeSR();
+            var chosen = getLangObj(activeLangCode);
+            // Default Auto mode to 'ur-PK' in Pakistan/bilingual setups because ur-PK recognizes both Urdu & English words!
+            rec.lang = chosen.bcp47 || 'ur-PK';
+
+            var origStart = rec.start.bind(rec);
+            rec.start = function () {
+              var latestChoice = getLangObj(activeLangCode);
+              rec.lang = latestChoice.bcp47 || 'ur-PK';
+              return origStart();
+            };
+
+            rec.addEventListener('result', function (ev) {
+              try {
+                var lastRes = ev.results[ev.results.length - 1];
+                if (lastRes && lastRes.isFinal && lastRes[0]) {
+                  var spoken = (lastRes[0].transcript || '').trim();
+                  if (spoken) {
+                    detectLanguageFromPrompt(spoken);
+                    // Ensure voice input triggers a real AI reply (not just reading back)
+                    setTimeout(function () {
+                      var inp = document.querySelector('textarea, input[type="text"]');
+                      if (inp && inp.value && inp.value.trim()) {
+                        var enterEv = new KeyboardEvent('keydown', {
+                          key: 'Enter',
+                          code: 'Enter',
+                          keyCode: 13,
+                          which: 13,
+                          bubbles: true,
+                          cancelable: true
+                        });
+                        inp.dispatchEvent(enterEv);
+                      }
+                    }, 220);
+                  }
+                }
+              } catch (e) {}
+            });
+
+            return rec;
+          };
+          PatchedSR.prototype = NativeSR.prototype;
+          window.SpeechRecognition = PatchedSR;
+          window.webkitSpeechRecognition = PatchedSR;
+        }
+
+        // 4. Patch SpeechSynthesis so JARVIS speaks in native Urdu / target language voice (with cloud fallback)
+        if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+          var origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+
+          function pickBestVoiceForLang(bcp47) {
+            var voices = window.speechSynthesis.getVoices() || [];
+            var prefix = bcp47.split('-')[0].toLowerCase();
+            return (
+              voices.find(function (v) { return v.lang.toLowerCase() === bcp47.toLowerCase(); }) ||
+              voices.find(function (v) { return v.lang.toLowerCase().indexOf(prefix) === 0; }) ||
+              null
+            );
+          }
+
+          window.speechSynthesis.speak = function (utterance) {
+            try {
+              var text = (utterance && utterance.text) || '';
+              var targetBcp = detectSpeechBcp47ForText(text);
+              utterance.lang = targetBcp;
+
+              var matchedVoice = pickBestVoiceForLang(targetBcp);
+              if (matchedVoice) {
+                utterance.voice = matchedVoice;
+                return origSpeak(utterance);
+              }
+
+              // If browser has no local Urdu/language TTS voice installed, use free Google Translate TTS audio fallback
+              if (targetBcp !== 'en-US') {
+                var tl = targetBcp.split('-')[0];
+                var chunks = text.match(/.{1,180}(\s|$|[۔?!,])/g) || [text];
+                var idx = 0;
+                function playNextChunk() {
+                  if (idx >= chunks.length) return;
+                  var part = chunks[idx++].trim();
+                  if (!part) return playNextChunk();
+                  var audio = new Audio(
+                    'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' +
+                    encodeURIComponent(tl) +
+                    '&q=' +
+                    encodeURIComponent(part)
+                  );
+                  audio.onended = playNextChunk;
+                  audio.onerror = function () { origSpeak(utterance); };
+                  audio.play().catch(function () { origSpeak(utterance); });
+                }
+                playNextChunk();
+                return;
+              }
+            } catch (e) {}
+            return origSpeak(utterance);
+          };
+        }
+
+        // 5. Mount visible Universal Language Selector onto the bottom Voice Bar (next to EN selector)
+        function mountUniversalLanguageSelector() {
+          if (document.getElementById('jarvisUniversalLangSelect')) return;
+
+          var enChip = Array.from(document.querySelectorAll('button, select, div, span')).find(function (el) {
+            var t = (el.textContent || '').trim();
+            return el.children.length === 0 && /^EN$/i.test(t) && el.getBoundingClientRect().top > window.innerHeight * 0.65;
+          });
+
+          var hostContainer = enChip ? enChip.parentElement : null;
+          var sel = document.createElement('select');
+          sel.id = 'jarvisUniversalLangSelect';
+          sel.title = 'Select Voice & Reply Language (Urdu, Arabic, Hindi, English, All Languages)';
+          sel.style.cssText =
+            'padding:5px 9px; border-radius:999px; border:1px solid rgba(34,211,238,0.55); background:#061224; color:#22d3ee; font-family:system-ui,-apple-system,sans-serif; font-size:11px; font-weight:800; cursor:pointer; outline:none; z-index:99990;';
+
+          LANG_CATALOG.forEach(function (item) {
+            var opt = document.createElement('option');
+            opt.value = item.code;
+            opt.textContent = item.label;
+            sel.appendChild(opt);
+          });
+          sel.value = activeLangCode;
+
+          sel.addEventListener('change', function () {
+            setActiveLanguage(sel.value);
+          });
+
+          if (hostContainer) {
+            hostContainer.appendChild(sel);
           } else {
-            current = test;
+            sel.style.position = 'fixed';
+            sel.style.bottom = '24px';
+            sel.style.right = '340px';
+            document.body.appendChild(sel);
           }
-        });
-        if (current) wrappedLines.push({ text: current, bold: isHeader });
-      });
-
-      var height = Math.max(700, padding * 2 + wrappedLines.length * lineHeight + 50);
-      var canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      var ctx = canvas.getContext('2d');
-
-      // White worksheet background with subtle border
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, width, height);
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(24, 24, width - 48, height - 48);
-
-      var y = padding + 20;
-      wrappedLines.forEach(function (item) {
-        ctx.fillStyle = item.bold ? '#0f172a' : '#1e293b';
-        ctx.font = item.bold ? 'bold 30px Segoe UI, Arial, sans-serif' : '22px Segoe UI, Arial, sans-serif';
-        ctx.fillText(item.text, padding, y);
-        if (item.bold) {
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(padding, y + 12);
-          ctx.lineTo(width - padding, y + 12);
-          ctx.stroke();
-          y += 16;
         }
-        y += lineHeight;
-      });
 
-      var link = document.createElement('a');
-      link.download = 'JARVIS-Worksheet-' + Date.now() + '.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    });
-
-    // 3. Save PDF / Print
-    document.getElementById('wsPrintPdfBtn').addEventListener('click', function () {
-      var win = window.open('', '_blank');
-      if (!win) return;
-      win.document.write(
-        '<html><head><title>JARVIS Worksheet</title></head>' +
-        '<body style="font-family:Arial,sans-serif;padding:32px;line-height:1.6;">' +
-        paper.innerHTML +
-        '<script>window.onload=function(){window.print();};<\/script></body></html>'
-      );
-      win.document.close();
-    });
-
-    // Automatically inject the Download / Edit Worksheet button next to Copy & Read on every JARVIS message
-    function injectDownloadButtonOnMessages() {
-      var root = document.getElementById('root');
-      if (!root) return;
-
-      var jarvisBadges = Array.from(root.querySelectorAll('div, span')).filter(function (el) {
-        return el.children.length === 0 && (el.textContent || '').trim() === 'JARVIS';
-      });
-
-      jarvisBadges.forEach(function (badge) {
-        var headerRow = badge.parentElement;
-        if (!headerRow || headerRow.querySelector('.jarvis-ws-dl-btn')) return;
-
-        // Find the action icons container (where Copy & Read buttons live)
-        var actionContainer = headerRow.querySelector('div:last-child') || headerRow;
-        var messageCard = headerRow.parentElement;
-        if (!messageCard) return;
-
-        var dlBtn = document.createElement('button');
-        dlBtn.type = 'button';
-        dlBtn.className = 'jarvis-ws-dl-btn';
-        dlBtn.title = 'Edit in Worksheet Mode & Download (.DOC / Image)';
-        dlBtn.innerHTML = '⬇';
-        dlBtn.style.cssText =
-          'margin-left:6px; padding:2px 7px; border-radius:6px; border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.12); color:#22d3ee; font-size:11px; font-weight:800; cursor:pointer; line-height:1.2;';
-
-        dlBtn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          // Extract clean message body excluding the "JARVIS" header row
-          var clone = messageCard.cloneNode(true);
-          var firstChild = clone.firstElementChild;
-          if (firstChild && /JARVIS/.test(firstChild.textContent || '')) {
-            firstChild.remove();
-          }
-          var cleanText = (clone.innerText || clone.textContent || '').trim();
-          openWorksheetFromMessageText(cleanText);
-        });
-
-        actionContainer.appendChild(dlBtn);
-      });
-    }
-
-    setInterval(injectDownloadButtonOnMessages, 700);
-  })();
-</script>
+        setInterval(mountUniversalLanguageSelector, 1000);
+      })();
+    </script>
   </body>
 </html>
